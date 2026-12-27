@@ -41,7 +41,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
     title: 'Instagram Reel Downloader – Download Instagram Reels in HD MP4',
     metaDescription: 'Free online Instagram Reel downloader. Download public Instagram Reels in original HD 1080p MP4 with crystal-clear audio. Fast, secure, and no watermark.',
     h1: 'Free Instagram Reel Downloader',
-    subtitle: 'Save public Instagram Reels in high-definition MP4 video or extract MP3 audio directly to your device with zero quality loss.',
+    subtitle: 'Save public Instagram Reels in high-definition MP4 video or extract MP3 audio directly to your device when the source is supported.',
     badge: 'Instagram HD Reels',
     presetPlatform: 'instagram',
     defaultFormat: 'mp4',
@@ -68,7 +68,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
         icon: 'Video',
       },
       {
-        title: 'Lossless Audio Extraction',
+        title: 'MP3 Audio Conversion',
         description: 'Convert trending reel background music or voiceovers directly into crisp MP3 tracks.',
         icon: 'Music',
       },
@@ -112,7 +112,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
       },
       {
         format: 'MP3 Audio (320kbps)',
-        resolutionOrBitrate: '320 kbps (Studio Quality)',
+        resolutionOrBitrate: '320 kbps (Target Bitrate)',
         compatibility: 'Apple Music, Spotify local files, Android audio players',
         recommendedFor: 'Reel background tracks, podcasts, and sound effects',
       },
@@ -274,7 +274,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
       },
       {
         title: 'Direct MP3 Converter',
-        description: 'Convert any YouTube video to 320kbps, 256kbps, or 192kbps MP3 with full ID3 metadata tags.',
+        description: 'Convert supported, authorized YouTube videos to MP3 at selectable target bitrates.',
         icon: 'Music',
       },
       {
@@ -357,7 +357,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
   'youtube-mp3-downloader': {
     slug: 'youtube-mp3-downloader',
     title: 'YouTube to MP3 Converter – High Quality 320kbps Audio Downloader',
-    metaDescription: 'Convert and download YouTube videos to 320kbps MP3 audio for free. High-fidelity audio converter with fast processing and ID3 metadata support.',
+    metaDescription: 'Convert and download YouTube videos to 320kbps MP3 audio for free. Audio converter with selectable output bitrates.',
     h1: 'YouTube to MP3 Audio Converter',
     subtitle: 'Extract high-fidelity audio tracks from public YouTube videos and convert them into 320kbps, 256kbps, or 192kbps MP3 files instantly.',
     badge: '320kbps Studio Audio',
@@ -373,10 +373,10 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
       'Free YouTube to MP3 Converter',
     ],
     intro: {
-      heading: 'Extract Studio-Quality MP3 Audio from YouTube Videos',
+      heading: 'Convert Authorized YouTube Video Audio to MP3',
       paragraphs: [
         'Looking to listen to your favorite podcasts, keynote presentations, background music, or educational lectures on the go? Downly’s YouTube to MP3 converter extracts the original audio stream and encodes it into universal MP3 format using high-performance audio codecs.',
-        'Enjoy studio-quality 320kbps audio bitrate, rich stereo separation, and standardized ID3 tagging that seamlessly integrates into Apple Music, VLC, Windows Media Player, and mobile sound libraries.',
+        'Select an MP3 target bitrate up to 320 kbps. MP3 is lossy and cannot restore quality missing from the source.',
       ],
     },
     features: [
@@ -387,12 +387,12 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
       },
       {
         title: 'Crisp Stereo Separation',
-        description: 'Maintains 44.1kHz / 48kHz dual-channel stereo audio fidelity with full dynamic frequency response.',
+        description: 'Audio quality and channel layout depend on the source and conversion settings.',
         icon: 'Headphones',
       },
       {
-        title: 'Embedded ID3 Tags',
-        description: 'Auto-tags the track title and artist so your music library stays neatly categorized.',
+        title: 'Compatible MP3 Format',
+        description: 'Produces the widely supported MP3 output format.',
         icon: 'Tag',
       },
       {
@@ -690,7 +690,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
         icon: 'Sparkles',
       },
       {
-        title: '100% Free & Unlimited',
+        title: 'Free with Fair-Use Limits',
         description: 'Download Full HD content without paid subscriptions or account registrations.',
         icon: 'CheckCircle',
       },
@@ -1019,123 +1019,7 @@ export const SEO_TOOLS: Record<string, SeoToolData> = {
     relatedSlugs: [
       'instagram-reel-downloader',
       'instagram-video-downloader',
-      'instagram-photo-downloader',
       'youtube-shorts-downloader',
-    ],
-  },
-
-  'instagram-photo-downloader': {
-    slug: 'instagram-photo-downloader',
-    title: 'Instagram Photo Downloader – Save Instagram Photos in Full HD',
-    metaDescription:
-      'Download Instagram photos and carousel images in full resolution. Free online Instagram photo saver — no login, no watermark, works on iPhone, Android, and PC.',
-    h1: 'Instagram Photo Downloader',
-    subtitle:
-      'Save public Instagram photos, carousel images, and gallery posts in their original full-resolution quality directly to your device.',
-    badge: 'Instagram Photos HD',
-    presetPlatform: 'instagram',
-    defaultFormat: 'mp4',
-    defaultQuality: '1080p',
-    keywords: [
-      'Instagram Photo Downloader',
-      'Download Instagram Photos',
-      'Save Instagram Images',
-      'Instagram Image Downloader',
-      'Instagram Picture Saver',
-      'Download Instagram Carousel',
-      'Save Instagram Posts',
-    ],
-    intro: {
-      heading: 'Save Full-Resolution Instagram Photos Instantly',
-      paragraphs: [
-        "Instagram compresses photos when viewed in a browser, making it difficult to save them in their original quality. Downly\'s Instagram Photo Downloader bypasses the web interface and fetches images directly from Instagram\'s content delivery network, giving you the highest available resolution for any public post.",
-        'Whether you want to save inspiring photography, product images, travel shots, or graphic designs for offline reference, Downly delivers clean image files with full color fidelity. Paste the Instagram post URL below and download any public photo or carousel gallery in seconds.',
-      ],
-    },
-    features: [
-      {
-        title: 'Original Resolution Quality',
-        description:
-          "Downloads images at the highest resolution available on Instagram\'s CDN — no re-compression or quality degradation.",
-        icon: 'Sparkles',
-      },
-      {
-        title: 'Carousel & Gallery Support',
-        description:
-          'Supports multi-image carousel posts so you can access all slides from a single Instagram gallery.',
-        icon: 'Video',
-      },
-      {
-        title: 'No Login or App Required',
-        description:
-          'Works entirely in your browser. No Instagram account, no browser extension, and no third-party app installation.',
-        icon: 'ShieldCheck',
-      },
-      {
-        title: 'Instant Cloud Processing',
-        description:
-          "Photos are fetched and delivered in milliseconds via Downly\'s high-speed media processing infrastructure.",
-        icon: 'Zap',
-      },
-    ],
-    steps: [
-      {
-        title: '1. Copy the Instagram Post Link',
-        description:
-          'On Instagram, tap the three dots on any public post and select "Copy Link", or copy the URL from your browser address bar.',
-      },
-      {
-        title: '2. Paste into Downly',
-        description:
-          'Paste the post URL into the input field above and click "Analyze" to fetch the available media.',
-      },
-      {
-        title: '3. Download the Photo',
-        description:
-          "Select your preferred format and click Download. The image saves directly to your device\'s downloads folder or photo gallery.",
-      },
-    ],
-    formatSpecs: [
-      {
-        format: 'Original HD Image',
-        resolutionOrBitrate: 'Up to 1080px width (native Instagram resolution)',
-        compatibility: 'All devices, photo apps, editing software',
-        recommendedFor: 'High-fidelity archiving and design reference',
-      },
-      {
-        format: 'Carousel Slides',
-        resolutionOrBitrate: 'Individual images at native resolution',
-        compatibility: 'Universal browser download',
-        recommendedFor: 'Saving all images from multi-post galleries',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Can I download Instagram photos on my phone?',
-        answer:
-          'Yes! Downly works in Safari on iPhone and Chrome on Android. Paste the Instagram post link, tap Download, and the image saves to your Photos or Files app.',
-      },
-      {
-        question: 'Does downloading Instagram photos require an account?',
-        answer:
-          'No. Downly only needs the public URL of the Instagram post. No Instagram login, no Downly account, and no app installation is required.',
-      },
-      {
-        question: 'Can I download photos from private Instagram accounts?',
-        answer:
-          "No. Downly strictly complies with Instagram\'s privacy policies and only processes publicly accessible posts.",
-      },
-      {
-        question: 'What image quality will I receive?',
-        answer:
-          "Downly fetches photos at the highest resolution made available by Instagram\'s servers for public posts, typically up to 1080 pixels wide with full color depth.",
-      },
-    ],
-    relatedSlugs: [
-      'instagram-reel-downloader',
-      'instagram-reels-downloader',
-      'instagram-video-downloader',
-      'video-downloader',
     ],
   },
 };

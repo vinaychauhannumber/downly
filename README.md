@@ -1,225 +1,73 @@
-# Downly – Next-Gen Public Video & Reel Downloader
+# Downly
 
-> **"Download your media, your way."**
+A full-stack Next.js web application for saving and converting **public, unrestricted video that you own or have permission to download**. Downly supports single YouTube videos/Shorts and Instagram video posts/Reels. It does not support private, login-required, age-restricted, DRM-protected, live, carousel, photo, or playlist media.
 
-Downly is a modern, high-performance full-stack web application designed for fast, seamless downloading and audio extraction of **publicly accessible media** (YouTube Videos, Shorts, and Instagram Reels) into high-definition **MP4** or crystal-clear **MP3** formats.
+## Features
 
----
+- Source metadata and available video resolutions discovered using a metadata-only probe, rather than fabricated view counts, durations, or file sizes.
+- MP4 output at available resolution tiers; portrait media is classified by its shorter edge.
+- MP3 at selectable target bitrates from 128 to 320 kbps. MP3 is lossy; a larger target bitrate cannot improve the source fidelity.
+- Bounded FIFO media processing queue with estimated overall progress and explicit failures.
+- Streaming attachment delivery, byte-range support, expiration and private (non-cached) downloads.
+- Browser-local history (last 15 jobs), format selection, responsive interface, landing pages and guides.
+- Basic rate limits, canonical input URL checks, validated request parameters and sanitized filenames.
 
-## 🚀 Key Features
+## Requirements
 
-- ⚡ **Ultra-Fast Transcoding**: Dedicated media worker queue with multi-stage progress tracking.
-- 🎥 **Multi-Resolution Video**: Dynamic stream discovery for 1080p Full HD, 720p HD, 480p SD, and 360p.
-- 🎵 **Lossless MP3 Audio Extraction**: Extract studio-quality audio streams (up to 320 kbps) with zero quality loss.
-- 🛡️ **Production-Grade Security**:
-  - Sliding-window IP rate limiting
-  - SSRF protection against loopback/internal CIDR blocks
-  - No shell injection (safe `spawn` parameter arrays with `{ shell: false }`)
-  - Strict filename sanitization preventing path traversal (`../`)
-  - Automatic temporary file cleanup garbage collector (every 30 minutes)
-- 💾 **Lightweight Session History**: Local browser history via `localStorage` with quick re-download & clearing.
-- 📱 **2026 SaaS Dark Theme**: Built with rich glassmorphism, responsive mobile drawer, and animated interactions.
-- 🌐 **SEO Optimized**: Open Graph cards, Twitter metadata, Schema.org JSON-LD structured data, dynamic `sitemap.xml`, and `robots.txt`.
+- Node.js 20.9+ (Node 22 or 24 recommended) and npm.
+- FFmpeg and ffprobe available on the media-processing host (the package also includes a platform-specific FFmpeg binary for supported platforms).
+- A current yt-dlp executable on the processing host. Install it from the official project or use the existing Render build script.
 
----
+## Local development
 
-## 🛠️ Tech Stack
-
-- **Frontend**: Next.js 15+ (App Router), TypeScript, Tailwind CSS, Lucide React, Framer Motion, Canvas Confetti.
-- **Backend & API**: Next.js Server Handlers, Zod Validation, Child Process Engine.
-- **Media Engine**: FFmpeg with safe argument binding + streaming fallback generator.
-- **Storage**: Isolated temporary scratch directory with TTL-based background garbage collector.
-
----
-
-## 📦 System Architecture
-
-```
-┌────────────────────────────────────────────────────────┐
-│                   Next.js Frontend                     │
-│  (Hero, UrlInput, MediaPreview, Format/Quality Select, │
-│   Live Progress Tracker, Download History, FAQ, etc.)  │
-└──────────────────────────┬─────────────────────────────┘
-                           │ API Calls
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│                   Next.js API Layer                    │
-│   ├── POST /api/analyze (oEmbed metadata & formats)    │
-│   ├── POST /api/download (Job creation & queuing)      │
-│   ├── GET  /api/download/status/:id (Progress polling) │
-│   └── GET  /api/download/file/:id (Stream delivery)    │
-└──────────────────────────┬─────────────────────────────┘
-                           │
-                           ▼
-┌────────────────────────────────────────────────────────┐
-│             Modular Media Engine & Worker              │
-│   ├── Providers: YouTube, Instagram                    │
-│   ├── Job Queue & State Store (TTL auto-expiration)    │
-│   ├── FFmpeg Transcoder (safe spawn, stream merge)     │
-│   ├── SSRF Guard, Sanitizer & In-Memory Rate Limiter   │
-│   └── Temp File Cleanup Garbage Collector              │
-└────────────────────────────────────────────────────────┘
+```sh
+git clone https://github.com/vinaychauhannumber/downly.git
+cd downly
+npm ci
+cp .env.example .env.local
+npm run dev
 ```
 
----
+Open http://localhost:3000. Test only with a public video that you own or have explicit permission to save.
 
-## 🔧 Prerequisites & FFmpeg Installation
-
-### 1. Install Node.js
-Requires Node.js `v18.x` or higher (`v20.x` or `v24.x` recommended).
-
-### 2. Install FFmpeg (Optional but Recommended)
-
-#### macOS (via Homebrew):
-```bash
-brew install ffmpeg
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
 
-#### Ubuntu / Debian:
-```bash
-sudo apt update
-sudo apt install -y ffmpeg
-```
+The tests use synthetic metadata and a fake local downloader; they do not contact external platforms or fetch real media.
 
-#### Docker / Alpine:
-```dockerfile
-RUN apk add --no-cache ffmpeg
-```
+## Configuration
 
-> **Note**: If FFmpeg is not detected on your host system, Downly automatically falls back to its built-in media stream packager so local development and testing work without disruption.
+See `.env.example`. The default limits are one processing job at a time, four waiting jobs, a five-minute queue wait, 45-second analysis timeout, 10-minute download timeout, one-hour source duration, and a 250 MiB output limit. Expired completed files and job records are removed automatically after approximately 30 minutes.
 
----
+The source may limit or reject automated access. Downly returns an error instead of bypassing verification or using shared account authentication. Do not configure account cookies or private credentials for media processing.
 
-## 💻 Local Development
+## Deployment
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/downly.git
-   cd downly
-   ```
+**Render:** `render.yaml` configures a persistent Node web service. The build script installs yt-dlp, installs npm dependencies from the lockfile and builds Next.js. The runtime also needs FFmpeg/ffprobe. Configure a writable, isolated temporary directory with restricted permissions.
 
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+**Vercel frontend + persistent backend:** Set `BACKEND_API_URL` to the Render worker origin. The Next.js rewrites forward analysis, download creation, status and file delivery to that worker. Do not run background jobs on ephemeral serverless instances; jobs and files are intentionally stored on one persistent worker.
 
-3. **Configure environment variables**:
-   ```bash
-   cp .env.example .env.local
-   ```
+The worker is currently designed for a **single process/replica**. For horizontal scaling, use a shared queue, shared rate-limit store, dedicated worker processes and private object storage. A production deployment should also enforce outbound network restrictions, disk quotas and trusted-proxy IP handling. By default rate limits are shared; set TRUST_PROXY_HOPS only after verifying your proxy chain. The configured application does not include user accounts or billing.
 
-4. **Start the development server**:
-   ```bash
-   npm run dev
-   ```
+## API
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/api/analyze` | Analyze a supported URL; returns media metadata and format options. |
+| POST | `/api/download` | Create a queued job using an available format/quality. |
+| GET | `/api/download/status/[jobId]` | Poll job progress and get the download link on completion. |
+| GET | `/api/download/file/[jobId]` | Download the completed file; supports single byte ranges. |
 
----
+Analyze accepts `{ "url": "<your authorized public video URL>" }`. Download accepts the URL plus `format` (`mp4` or `mp3`) and a quality returned by analysis. The API returns 429 for rate limits and 503 for a saturated worker.
 
-## 🚢 Production Deployment
+## Responsible use
 
-### Option 1: Vercel + Standalone Media Worker
-- Deploy the frontend Next.js App on **Vercel**.
-- Point `MEDIA_PROCESSOR_URL` to a standalone Node.js/Docker instance running on **Railway**, **Render**, or **Fly.io** with native FFmpeg support for long-running transcode tasks.
+Public accessibility is not permission to copy. Only use Downly where the owner has authorized downloading and the platform permits it. The service deliberately rejects restricted media and does not attempt to bypass access controls.
 
-### Option 2: Docker Container (All-in-One)
-```dockerfile
-FROM node:20-alpine AS runner
-RUN apk add --no-cache ffmpeg
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci --only=production
-COPY . .
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "start"]
-```
+## License
 
----
-
-## 📡 API Specification
-
-### 1. Analyze Media URL
-**`POST /api/analyze`**
-
-**Request:**
-```json
-{
-  "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "data": {
-    "id": "dQw4w9WgXcQ",
-    "platform": "youtube",
-    "title": "Rick Astley - Never Gonna Give You Up (Official Music Video)",
-    "author": "Rick Astley",
-    "thumbnail": "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-    "duration": 214,
-    "durationFormatted": "3:34",
-    "formats": [
-      { "type": "mp4", "quality": "1080p", "label": "1080p Full HD", "estimatedSize": "48.2 MB" },
-      { "type": "mp4", "quality": "720p", "label": "720p HD", "estimatedSize": "24.5 MB" },
-      { "type": "mp3", "quality": "320kbps", "label": "320 kbps Studio Quality", "estimatedSize": "6.8 MB" }
-    ]
-  }
-}
-```
-
-### 2. Create Download Job
-**`POST /api/download`**
-
-**Request:**
-```json
-{
-  "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-  "format": "mp4",
-  "quality": "1080p"
-}
-```
-
-**Response:**
-```json
-{
-  "success": true,
-  "jobId": "f8a12c4b-81d2-4b2a-89cf-12e0fa92b3c1",
-  "status": "queued",
-  "statusUrl": "/api/download/status/f8a12c4b-81d2-4b2a-89cf-12e0fa92b3c1"
-}
-```
-
-### 3. Check Job Status
-**`GET /api/download/status/:jobId`**
-
-**Response:**
-```json
-{
-  "success": true,
-  "job": {
-    "jobId": "f8a12c4b-81d2-4b2a-89cf-12e0fa92b3c1",
-    "status": "completed",
-    "progress": 100,
-    "stage": "Your download is ready!",
-    "fileName": "Rick_Astley_Never_Gonna_Give_You_Up_1080p.mp4",
-    "fileSize": "48.2 MB",
-    "downloadUrl": "/api/download/file/f8a12c4b-81d2-4b2a-89cf-12e0fa92b3c1"
-  }
-}
-```
-
----
-
-## ⚖️ Legal & Responsible Use Policy
-
-Downly is strictly intended for downloading **publicly accessible media** where the user holds the legal rights or explicit permission from the copyright owner. Downly **never bypasses DRM**, authentication walls, private account restrictions, or platform access controls.
-
----
-
-## 📄 License
-
-MIT © [Downly](https://downly.media)
+MIT (as documented by the original project).

@@ -219,7 +219,7 @@ export const GUIDES_DATA: Record<string, GuideData> = {
     title: 'How to Convert YouTube Videos to 320kbps MP3 Audio',
     metaDescription: 'Complete tutorial on converting YouTube videos to high-quality 320kbps MP3 audio files. Fast, free, and compatible with all music players.',
     h1: 'How to Convert YouTube Videos to MP3 Audio',
-    summary: 'A simple guide to extracting audio tracks from YouTube videos and converting them into 320kbps MP3 files with ID3 tags.',
+    summary: 'A simple guide to extracting audio tracks from YouTube videos and converting them into MP3 files at selectable target bitrates.',
     category: 'Audio',
     readTime: '3 min read',
     publishedDate: '2026-08-30',

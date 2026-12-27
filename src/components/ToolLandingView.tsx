@@ -26,7 +26,6 @@ import {
   Music,
   Zap,
   Smartphone,
-  CheckCircle2,
   ArrowRight,
   BookOpen,
 } from 'lucide-react';
@@ -56,7 +55,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
     reset,
     clearHistory,
     removeHistoryItem,
-  } = useDownload();
+  } = useDownload(tool.defaultFormat, tool.defaultQuality);
 
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -160,6 +159,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
                   <FormatSelector
                     selectedFormat={selectedFormat}
                     onChange={setSelectedFormat}
+                    availableFormats={metadata.formats.map(f => f.type)}
                     disabled={processing}
                   />
 
@@ -184,7 +184,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
                   <button
                     type="button"
                     onClick={startDownload}
-                    disabled={processing}
+                    disabled={processing || !metadata.formats.some(f => f.type === selectedFormat && f.quality === selectedQuality)}
                     className="w-full inline-flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-xl shadow-cyan-500/25 transition-all duration-200 active:scale-[0.99]"
                   >
                     <Download className="w-5 h-5 stroke-[2.5]" />

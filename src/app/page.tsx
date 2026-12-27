@@ -70,7 +70,7 @@ const homepageFaqs = [
   {
     question: 'Can I convert YouTube videos to 320kbps MP3 audio?',
     answer:
-      'Yes. Switch the format to MP3 Audio and choose up to 320 kbps studio quality bitrate with embedded ID3 metadata tags.',
+      'Yes. Switch the format to MP3 Audio and choose up to 320 kbps target bitrate. Actual audio quality depends on the source.',
   },
   {
     question: 'Is Downly free and safe to use?',

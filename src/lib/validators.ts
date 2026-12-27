@@ -1,32 +1,12 @@
 import { z } from 'zod';
+import { isValidQuality } from './media-policy';
 
-export const AnalyzeRequestSchema = z.object({
-  url: z
-    .string()
-    .trim()
-    .min(1, 'Please enter a URL')
-    .url('Please enter a valid URL')
-    .refine((val) => {
-      try {
-        const parsed = new URL(val);
-        return ['http:', 'https:'].includes(parsed.protocol);
-      } catch {
-        return false;
-      }
-    }, 'Only HTTP and HTTPS URLs are supported'),
-});
-
+const mediaUrl = z.string().trim().min(1, 'Please enter a URL').max(2048).url('Please enter a valid URL');
+export const AnalyzeRequestSchema = z.object({ url: mediaUrl });
 export const DownloadRequestSchema = z.object({
-  url: z
-    .string()
-    .trim()
-    .min(1, 'Please enter a URL')
-    .url('Please enter a valid URL'),
+  url: mediaUrl,
   format: z.enum(['mp4', 'mp3']),
-  quality: z
-    .string()
-    .min(1, 'Quality must be specified'),
-});
-
+  quality: z.string().max(16),
+}).refine(value => isValidQuality(value.format, value.quality), { path: ['quality'], message: 'Invalid quality for the selected format.' });
 export type AnalyzeRequestInput = z.infer<typeof AnalyzeRequestSchema>;
 export type DownloadRequestInput = z.infer<typeof DownloadRequestSchema>;

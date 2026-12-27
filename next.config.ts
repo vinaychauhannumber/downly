@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
       return {
         beforeFiles: [
           {
+            source: '/api/analyze',
+            destination: `${cleanUrl}/api/analyze`,
+          },
+          {
             source: '/api/download',
             destination: `${cleanUrl}/api/download`,
           },
