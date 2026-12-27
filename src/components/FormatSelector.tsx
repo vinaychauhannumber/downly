@@ -8,12 +8,14 @@ interface FormatSelectorProps {
   selectedFormat: MediaFormatType;
   onChange: (format: MediaFormatType) => void;
   disabled?: boolean;
+  availableFormats: MediaFormatType[];
 }
 
 export function FormatSelector({
   selectedFormat,
   onChange,
   disabled = false,
+  availableFormats,
 }: FormatSelectorProps) {
   return (
     <div className="space-y-2">
@@ -22,7 +24,7 @@ export function FormatSelector({
           Select Output Format
         </label>
         <span className="text-xs text-cyan-400 font-medium">
-          {selectedFormat === 'mp4' ? 'High Definition Video' : 'HQ Lossless Audio'}
+          {selectedFormat === 'mp4' ? 'High Definition Video' : 'MP3 Audio'}
         </span>
       </div>
 
@@ -31,7 +33,7 @@ export function FormatSelector({
         <button
           type="button"
           onClick={() => onChange('mp4')}
-          disabled={disabled}
+          disabled={disabled || !availableFormats.includes('mp4')}
           className={`relative flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-semibold text-sm transition-all duration-200 ${
             selectedFormat === 'mp4'
               ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow-lg shadow-cyan-500/25 border border-cyan-400/30'
@@ -40,18 +42,13 @@ export function FormatSelector({
         >
           <Video className="w-4 h-4" />
           <span>MP4 Video</span>
-          {selectedFormat === 'mp4' && (
-            <span className="text-[10px] bg-white/20 px-1.5 py-0.2 rounded font-mono">
-              HD
-            </span>
-          )}
         </button>
 
         {/* MP3 Option */}
         <button
           type="button"
           onClick={() => onChange('mp3')}
-          disabled={disabled}
+          disabled={disabled || !availableFormats.includes('mp3')}
           className={`relative flex items-center justify-center gap-2.5 py-3 px-4 rounded-lg font-semibold text-sm transition-all duration-200 ${
             selectedFormat === 'mp3'
               ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg shadow-purple-500/25 border border-purple-400/30'
@@ -60,11 +57,6 @@ export function FormatSelector({
         >
           <Music className="w-4 h-4" />
           <span>MP3 Audio</span>
-          {selectedFormat === 'mp3' && (
-            <span className="text-[10px] bg-white/20 px-1.5 py-0.2 rounded font-mono">
-              320k
-            </span>
-          )}
         </button>
       </div>
     </div>

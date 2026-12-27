@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isJobId } from '@/lib/media-policy';
 import { getJob } from '@/lib/media-worker';
 
 export async function GET(
@@ -8,7 +9,7 @@ export async function GET(
   try {
     const { jobId } = await context.params;
 
-    if (!jobId || typeof jobId !== 'string') {
+    if (!isJobId(jobId)) {
       return NextResponse.json(
         { error: 'Invalid Job ID' },
         { status: 400 }
@@ -38,8 +39,9 @@ export async function GET(
         downloadUrl: job.downloadUrl,
         error: job.error,
         expiresAt: job.expiresAt,
+        createdAt: job.createdAt,
       },
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[API status error]:', message);

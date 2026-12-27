@@ -1,129 +1,47 @@
+import { isIP } from 'node:net';
 import { sanitizeFileName } from './utils';
+import { boundedInt, normalizeMediaUrl } from './media-policy';
 
-// In-memory sliding window rate limiter
-interface RateLimitRecord {
-  count: number;
-  resetAt: number;
-}
-
+// A process-local fixed-window limiter; use a shared store for multiple replicas.
+type RateLimitRecord = { count: number; resetAt: number };
 const ipMap = new Map<string, RateLimitRecord>();
-
-// Clean up expired rate limit records periodically
+const MAX_KEYS = 10_000;
 setInterval(() => {
   const now = Date.now();
-  for (const [key, record] of ipMap.entries()) {
-    if (now > record.resetAt) {
-      ipMap.delete(key);
-    }
-  }
-}, 60000);
+  for (const [key, record] of ipMap) if (now >= record.resetAt) ipMap.delete(key);
+}, 60_000).unref();
 
-export interface RateLimitResult {
-  allowed: boolean;
-  remaining: number;
-  resetInSeconds: number;
+// Only use the forwarding chain when a trusted proxy count has been configured.
+export function requestRateKey(headers: Headers): string {
+  const hops = boundedInt(process.env.TRUST_PROXY_HOPS, 0, 0, 5);
+  if (!hops) return 'anonymous';
+  const chain = (headers.get('x-forwarded-for') ?? '').split(',').map(value => value.trim());
+  const ip = chain[chain.length - hops];
+  return ip && isIP(ip) ? ip : 'anonymous';
 }
 
-/**
- * Limit requests per IP within a time window
- * @param ip Client IP
- * @param limit Max requests allowed in the window
- * @param windowMs Time window in milliseconds (default 60s)
- */
-export function checkRateLimit(
-  ip: string,
-  limit: number = 20,
-  windowMs: number = 60000
-): RateLimitResult {
+export interface RateLimitResult { allowed: boolean; remaining: number; resetInSeconds: number }
+export function checkRateLimit(ip: string, limit = 20, windowMs = 60_000): RateLimitResult {
   const key = ip || 'anonymous';
   const now = Date.now();
-  const record = ipMap.get(key);
-
-  if (!record || now > record.resetAt) {
-    ipMap.set(key, {
-      count: 1,
-      resetAt: now + windowMs,
-    });
-    return {
-      allowed: true,
-      remaining: limit - 1,
-      resetInSeconds: Math.ceil(windowMs / 1000),
-    };
+  let entry = ipMap.get(key);
+  if (!entry || now >= entry.resetAt) {
+    if (!entry && ipMap.size >= MAX_KEYS) return { allowed: false, remaining: 0, resetInSeconds: 60 };
+    entry = { count: 0, resetAt: now + windowMs };
+    ipMap.set(key, entry);
   }
-
-  if (record.count >= limit) {
-    return {
-      allowed: false,
-      remaining: 0,
-      resetInSeconds: Math.max(1, Math.ceil((record.resetAt - now) / 1000)),
-    };
-  }
-
-  record.count += 1;
-  return {
-    allowed: true,
-    remaining: limit - record.count,
-    resetInSeconds: Math.max(1, Math.ceil((record.resetAt - now) / 1000)),
-  };
+  const resetInSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  if (entry.count >= limit) return { allowed: false, remaining: 0, resetInSeconds };
+  entry.count++;
+  return { allowed: true, remaining: limit - entry.count, resetInSeconds };
 }
 
-/**
- * Validate URL against SSRF attempts (internal IP ranges, private hostnames, loopbacks)
- */
+/** Restrict input to canonical single-media URLs on supported platforms. */
 export function isSafeUrl(rawUrl: string): { safe: boolean; reason?: string } {
-  try {
-    const parsed = new URL(rawUrl);
-
-    if (!['http:', 'https:'].includes(parsed.protocol)) {
-      return { safe: false, reason: 'Invalid protocol' };
-    }
-
-    const hostname = parsed.hostname.toLowerCase();
-
-    // Check loopback & internal hostnames
-    if (
-      hostname === 'localhost' ||
-      hostname.endsWith('.localhost') ||
-      hostname.endsWith('.local') ||
-      hostname.endsWith('.internal') ||
-      hostname === '127.0.0.1' ||
-      hostname === '0.0.0.0' ||
-      hostname === '::1'
-    ) {
-      return { safe: false, reason: 'Internal or loopback addresses are not permitted' };
-    }
-
-    // Check private IPv4 ranges
-    const ipv4Regex = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
-    const match = hostname.match(ipv4Regex);
-    if (match) {
-      const [, o1, o2] = match.map(Number);
-      if (
-        o1 === 10 || // 10.0.0.0/8
-        o1 === 127 || // 127.0.0.0/8
-        (o1 === 172 && o2 >= 16 && o2 <= 31) || // 172.16.0.0/12
-        (o1 === 192 && o2 === 168) || // 192.168.0.0/16
-        (o1 === 169 && o2 === 254) // 169.254.0.0/16 Link-local
-      ) {
-        return { safe: false, reason: 'Private IP addresses are not permitted' };
-      }
-    }
-
-    return { safe: true };
-  } catch {
-    return { safe: false, reason: 'Malformed URL' };
-  }
+  return normalizeMediaUrl(rawUrl) ? { safe: true } : { safe: false, reason: 'Only supported YouTube or Instagram single-video links are permitted.' };
 }
 
-/**
- * Generate a safe and sanitized output filename
- */
-export function createSafeFileName(
-  title: string,
-  quality: string,
-  extension: 'mp4' | 'mp3'
-): string {
-  const cleanTitle = sanitizeFileName(title) || 'media';
-  const cleanQuality = sanitizeFileName(quality);
-  return `${cleanTitle}_${cleanQuality}.${extension}`;
+export function createSafeFileName(title: string, quality: string, extension: 'mp4' | 'mp3'): string {
+  const cleanTitle = sanitizeFileName(title).replace(/[\uD800-\uDFFF]/gu, '').replace(/[\x00-\x1f\x7f]/g, '').replace(/^\.+/, '') || 'media';
+  return cleanTitle + '_' + sanitizeFileName(quality) + '.' + extension;
 }

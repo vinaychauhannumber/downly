@@ -17,7 +17,7 @@ export function FAQ() {
     },
     {
       q: 'Can I convert and extract videos to MP3?',
-      a: 'Yes, for supported public media where audio extraction is permitted, you can choose MP3 with bitrates ranging from 128 kbps up to 320 kbps studio quality.',
+      a: 'Yes, for supported public media where audio extraction is permitted, you can choose MP3 with bitrates ranging from 128 kbps up to 320 kbps target bitrate.',
     },
     {
       q: 'Are private or login-restricted videos supported?',

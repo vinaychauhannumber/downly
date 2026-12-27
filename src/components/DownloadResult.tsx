@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { JobProgress, MediaMetadata } from '@/lib/types';
 import {
   CheckCircle2,
   Download,
   RotateCcw,
   FileCheck,
-  Loader2,
   ExternalLink,
 } from 'lucide-react';
 
@@ -21,53 +20,9 @@ export function DownloadResult({
   jobProgress,
   onReset,
 }: DownloadResultProps) {
-  const [downloading, setDownloading] = useState(false);
   const fileName = jobProgress?.fileName || 'media_download.mp4';
-  const fileSize = jobProgress?.fileSize || '1.2 MB';
+  const fileSize = jobProgress?.fileSize || 'Unknown';
   const downloadUrl = jobProgress?.downloadUrl || '#';
-
-  const handleFetchDownload = async () => {
-    if (!downloadUrl || downloadUrl === '#') return;
-
-    try {
-      setDownloading(true);
-
-      const res = await fetch(downloadUrl);
-      if (!res.ok) throw new Error(`Server returned ${res.status}`);
-
-      // Determine the correct MIME type from the response or file extension
-      const isMp3 = fileName.toLowerCase().endsWith('.mp3');
-      const mimeType = isMp3 ? 'audio/mpeg' : 'video/mp4';
-
-      // Read the full binary as ArrayBuffer and wrap in a typed Blob
-      const arrayBuffer = await res.arrayBuffer();
-      const blob = new Blob([arrayBuffer], { type: mimeType });
-
-      // Create a temporary object URL
-      const blobUrl = window.URL.createObjectURL(blob);
-
-      // Trigger the download via a hidden anchor
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-
-      // CRITICAL: Delay revoking the blob URL so the browser has time
-      // to fully read it before it's released. Immediate revocation
-      // truncates the file and makes it unplayable.
-      setTimeout(() => {
-        window.URL.revokeObjectURL(blobUrl);
-        if (a.parentNode) a.parentNode.removeChild(a);
-      }, 5000);
-    } catch {
-      // Fallback: navigate directly so the browser handles the download natively
-      window.location.href = downloadUrl;
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   return (
     <div className="p-6 rounded-2xl bg-[#0e121c] border border-emerald-500/30 shadow-2xl relative overflow-hidden animate-fadeIn">
@@ -84,7 +39,7 @@ export function DownloadResult({
             Your Media is Ready!
           </h4>
           <p className="text-xs text-emerald-400/90 font-medium">
-            High-speed transcode and packaging completed successfully
+            Media processing completed
           </p>
         </div>
       </div>
@@ -100,7 +55,7 @@ export function DownloadResult({
               {fileName}
             </p>
             <p className="text-xs text-slate-400 font-mono mt-0.5">
-              Size: {fileSize} • Valid Playable File
+              Size: {fileSize}
             </p>
           </div>
         </div>
@@ -116,23 +71,10 @@ export function DownloadResult({
         <a
           href={downloadUrl}
           download={fileName}
-          onClick={(e) => {
-            e.preventDefault();
-            handleFetchDownload();
-          }}
           className="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-lg shadow-cyan-500/25 transition-all duration-200 active:scale-95 cursor-pointer text-center"
         >
-          {downloading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
-              <span>Saving to device...</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-4 h-4 stroke-[2.5]" />
-              <span>Download File ({fileSize})</span>
-            </>
-          )}
+          <Download className="w-4 h-4 stroke-[2.5]" />
+          <span>Download File ({fileSize})</span>
         </a>
 
         {/* Alternative direct link for restricted webview browsers */}

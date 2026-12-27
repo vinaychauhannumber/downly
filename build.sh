@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Render build script — installs yt-dlp to project directory before Next.js build
-set -e
+set -euo pipefail
 
 echo "==> Setting up local project binaries..."
 
@@ -12,12 +12,12 @@ mkdir -p .tmp_downloads
 OS="$(uname -s)"
 echo "==> Detected OS: $OS"
 
-if [ "$OS" = "Linux" ]; then
+if [ "$OS" = "Linux" ] && [ "$(uname -m)" = "x86_64" ]; then
   echo "==> Downloading yt-dlp_linux for Linux..."
-  curl -sSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o ./bin/yt-dlp || curl -sSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./bin/yt-dlp
+  curl -fsSL --retry 2 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o ./bin/yt-dlp || curl -fsSL --retry 2 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./bin/yt-dlp
 else
   echo "==> Downloading yt-dlp..."
-  curl -sSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./bin/yt-dlp
+  curl -fsSL --retry 2 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o ./bin/yt-dlp
 fi
 
 chmod +x ./bin/yt-dlp
@@ -34,7 +34,7 @@ else
 fi
 
 echo "==> Installing npm dependencies & building Next.js..."
-npm install
+npm ci --include=dev
 npm run build
 
 echo "==> Build completed successfully!"

@@ -9,13 +9,13 @@ interface DownloadProgressProps {
 }
 
 export function DownloadProgress({ jobProgress }: DownloadProgressProps) {
-  const progress = jobProgress?.progress || 10;
+  const progress = jobProgress?.progress ?? 0;
   const stage = jobProgress?.stage || 'Preparing media stream...';
 
   const steps = [
     { label: 'Worker Queued', icon: Cpu, minProgress: 0 },
     { label: 'Stream Extraction', icon: Layers, minProgress: 20 },
-    { label: 'FFmpeg Transcoding', icon: Sparkles, minProgress: 50 },
+    { label: 'Processing audio/video', icon: Sparkles, minProgress: 50 },
     { label: 'Packaging', icon: Box, minProgress: 90 },
   ];
 
@@ -41,7 +41,7 @@ export function DownloadProgress({ jobProgress }: DownloadProgressProps) {
         </div>
 
         <span className="text-lg font-extrabold font-mono text-cyan-400">
-          {progress}%
+          ~{progress}%
         </span>
       </div>
 
@@ -49,7 +49,7 @@ export function DownloadProgress({ jobProgress }: DownloadProgressProps) {
       <div className="relative w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-white/10 p-[1px]">
         <div
           className="h-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500 rounded-full transition-all duration-500 ease-out relative overflow-hidden"
-          style={{ width: `${progress}%` }}
+          style={{ width: `$~{progress}%` }}
         >
           {/* Shimmer light bar */}
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-shimmer" />

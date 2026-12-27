@@ -1,44 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
+import { createReadStream } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { Readable } from 'node:stream';
 import { getJob } from '@/lib/media-worker';
+import { isJobId } from '@/lib/media-policy';
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ jobId: string }> }
 ) {
+  const { jobId } = await context.params;
+  if (!isJobId(jobId)) return new NextResponse('Invalid job ID', { status: 400 });
+  const job = getJob(jobId);
+  if (!job || job.status !== 'completed' || !job.filePath || !job.fileName) {
+    return new NextResponse('Download Not Found or Expired', { status: 404 });
+  }
   try {
-    const { jobId } = await context.params;
-
-    if (!jobId) {
-      return new NextResponse('Bad Request: Missing job ID', { status: 400 });
-    }
-
-    const job = getJob(jobId);
-    if (!job || !job.filePath || !fs.existsSync(job.filePath)) {
-      return new NextResponse('Download Not Found or Expired', { status: 404 });
-    }
-
-    const fileBuffer = fs.readFileSync(job.filePath);
-    const fileName = job.fileName || 'media_download.mp4';
-    const isMp3 = fileName.toLowerCase().endsWith('.mp3');
-
-    // Safe ASCII filename fallback for legacy user agents
-    const safeAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/"/g, '');
-
-    const uint8 = new Uint8Array(fileBuffer);
-
-    return new Response(uint8, {
-      status: 200,
-      headers: {
-        'Content-Type': isMp3 ? 'audio/mpeg' : 'video/mp4',
-        'Content-Disposition': `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-        'Content-Length': uint8.byteLength.toString(),
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': 'public, max-age=3600, no-transform',
-      },
+    const stats = await stat(job.filePath);
+    if (!stats.isFile()) return new NextResponse('Download Not Found', { status: 404 });
+    const size = stats.size;
+    const fileName = job.fileName;
+    const safeAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+    const headers = new Headers({
+      'Content-Type': fileName.endsWith('.mp3') ? 'audio/mpeg' : 'video/mp4',
+      'Content-Disposition': `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}`,
+      'Cache-Control': 'private, no-store, no-transform',
+      'Accept-Ranges': 'bytes',
+      'X-Content-Type-Options': 'nosniff',
     });
-  } catch (error) {
-    console.error('[API file download error]:', error);
-    return new NextResponse('Internal Server Error', { status: 500 });
+    let start = 0, end = size - 1, status = 200;
+    const range = req.headers.get('range');
+    if (range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (match && (match[1] || match[2])) {
+        if (!match[1]) start = Math.max(0, size - Number(match[2]));
+        else { start = Number(match[1]); end = match[2] ? Math.min(end, Number(match[2])) : end; }
+      }
+      if (!match || (!match[1] && !match[2]) || !Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || start > end) {
+        return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size, 'Cache-Control': 'private, no-store' } });
+      }
+      status = 206;
+      headers.set('Content-Range', `bytes ${start}-${end}/${size}`);
+    }
+    headers.set('Content-Length', String(end - start + 1));
+    const stream = createReadStream(job.filePath, { start, end });
+    return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers });
+  } catch {
+    return new NextResponse('Download Not Found or Expired', { status: 404 });
   }
 }

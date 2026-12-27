@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AnalyzeRequestSchema } from '@/lib/validators';
-import { checkRateLimit, isSafeUrl } from '@/lib/security';
+import { checkRateLimit, isSafeUrl, requestRateKey } from '@/lib/security';
+import { MediaBusyError } from '@/lib/media-engine';
 import { getProviderForUrl } from '@/lib/providers';
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+    const ip = requestRateKey(req.headers);
 
     // Rate Limiting
     const rateLimit = checkRateLimit(ip, 30, 60000);
@@ -72,12 +73,15 @@ export async function POST(req: NextRequest) {
       data: metadata,
     });
   } catch (error: unknown) {
+    if (error instanceof MediaBusyError) {
+      return NextResponse.json({ error: 'Analyzer Busy', message: error.message }, { status: 503, headers: { 'Retry-After': '10' } });
+    }
     const message = error instanceof Error ? error.message : String(error);
     console.error('[API /api/analyze error]:', message);
     return NextResponse.json(
       {
         error: 'Analysis Failed',
-        message: 'Could not fetch media details. Please make sure the video is public and the link is active.',
+        message: 'Could not analyze this public media source. It may be unavailable, restricted, too long, or temporarily rate-limited.',
       },
       { status: 500 }
     );

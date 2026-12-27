@@ -21,7 +21,7 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
           onError={(e) => {
             (e.target as HTMLElement).setAttribute(
               'src',
-              'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80'
+              '/favicon.svg'
             );
           }}
         />
@@ -43,10 +43,10 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
         </div>
 
         {/* Duration Badge */}
-        <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-[11px] font-mono font-medium text-white flex items-center gap-1">
+        {metadata.duration > 0 && <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-[11px] font-mono font-medium text-white flex items-center gap-1">
           <Clock className="w-3 h-3 text-cyan-400" />
           <span>{metadata.durationFormatted}</span>
-        </div>
+        </div>}
       </div>
 
       {/* Metadata Info */}
@@ -76,7 +76,7 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
 
         <div className="mt-3 inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/5 border border-white/5 text-[11px] text-slate-400">
           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-          <span>Verified Public Stream • Ready for Transcoding</span>
+          <span>Source formats detected • Use only media you have permission to save</span>
         </div>
       </div>
     </div>

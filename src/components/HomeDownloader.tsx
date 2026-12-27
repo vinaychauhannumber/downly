@@ -79,6 +79,7 @@ export function HomeDownloader() {
                 <FormatSelector
                   selectedFormat={selectedFormat}
                   onChange={setSelectedFormat}
+                  availableFormats={metadata.formats.map(f => f.type)}
                   disabled={processing}
                 />
 
@@ -106,7 +107,7 @@ export function HomeDownloader() {
                 <button
                   type="button"
                   onClick={startDownload}
-                  disabled={processing}
+                  disabled={processing || !metadata.formats.some(f => f.type === selectedFormat && f.quality === selectedQuality)}
                   className="w-full inline-flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all duration-200 active:scale-[0.99]"
                 >
                   <Download className="w-5 h-5 stroke-[2.5]" />

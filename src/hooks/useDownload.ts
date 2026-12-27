@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useSyncExternalStore, useMemo } from 'react';
+import { useState, useCallback, useSyncExternalStore, useMemo, useRef, useEffect } from 'react';
 import {
   MediaMetadata,
   MediaFormatType,
@@ -40,7 +40,7 @@ function notifyHistoryChange() {
   }
 }
 
-export function useDownload() {
+export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQuality = '1080p') {
   const [url, setUrl] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
@@ -54,6 +54,19 @@ export function useDownload() {
   const [processing, setProcessing] = useState(false);
   const [processError, setProcessError] = useState<string | null>(null);
   const [downloadReady, setDownloadReady] = useState(false);
+  const active = useRef<AbortController | null>(null);
+  const stopActive = useCallback(() => {
+    active.current?.abort();
+    active.current = null;
+  }, []);
+  useEffect(() => stopActive, [stopActive]);
+
+  const newOperation = useCallback(() => {
+    stopActive();
+    const controller = new AbortController();
+    active.current = controller;
+    return controller;
+  }, [stopActive]);
 
   // useSyncExternalStore for hydration-safe external storage
   const historyRaw = useSyncExternalStore(
@@ -71,13 +84,10 @@ export function useDownload() {
   }, [historyRaw]);
 
   const setSelectedFormat = useCallback((format: MediaFormatType) => {
+    const available = metadata?.formats.filter(f => f.type === format);
+    if (!available?.length) return;
     setSelectedFormatState(format);
-    if (metadata) {
-      const available = metadata.formats.filter((f) => f.type === format);
-      if (available.length > 0) {
-        setSelectedQuality(available[0].quality);
-      }
-    }
+    setSelectedQuality(available[0].quality);
   }, [metadata]);
 
   // Save history to localStorage
@@ -124,6 +134,8 @@ export function useDownload() {
         return;
       }
 
+      const controller = newOperation();
+      setProcessing(false);
       setAnalyzing(true);
       setAnalyzeError(null);
       setMetadata(null);
@@ -137,6 +149,7 @@ export function useDownload() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: targetUrl }),
+          signal: controller.signal,
         });
 
         const data = await res.json();
@@ -145,94 +158,83 @@ export function useDownload() {
           throw new Error(data.message || data.error || 'Failed to analyze URL');
         }
 
+        if (controller.signal.aborted) return;
         const meta: MediaMetadata = data.data;
+        const first = meta.formats.find(f => f.type === preferredFormat && f.quality === preferredQuality)
+          ?? meta.formats.find(f => f.type === preferredFormat) ?? meta.formats[0];
+        if (!first) throw new Error('No supported formats found.');
         setMetadata(meta);
-        setSelectedFormatState('mp4');
-        const defaultQuality = meta.formats.find((f) => f.type === 'mp4')?.quality || '1080p';
-        setSelectedQuality(defaultQuality);
+        setSelectedFormatState(first.type);
+        setSelectedQuality(first.quality);
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'Could not process this media URL.';
-        setAnalyzeError(errorMsg);
+        if (!controller.signal.aborted) setAnalyzeError(errorMsg);
       } finally {
-        setAnalyzing(false);
+        if (!controller.signal.aborted) setAnalyzing(false);
       }
     },
-    [url]
+    [url, newOperation, preferredFormat, preferredQuality]
   );
 
-  // Poll Job Status
-  const pollJobStatus = useCallback(
-    (currentJobId: string, meta: MediaMetadata) => {
-      let isSubscribed = true;
-      const interval = setInterval(async () => {
-        if (!isSubscribed) return;
-
-        try {
-          const res = await fetch(`/api/download/status/${currentJobId}`);
-          const data = await res.json();
-
-          if (!res.ok || !data.success) {
-            clearInterval(interval);
-            setProcessing(false);
-            setProcessError(data.message || 'Error checking download status.');
-            return;
-          }
-
-          const job: JobProgress = data.job;
-          setJobProgress(job);
-
-          if (job.status === 'completed') {
-            clearInterval(interval);
-            setProcessing(false);
-            setDownloadReady(true);
-
-            // Trigger celebration confetti
-            try {
-              confetti({
-                particleCount: 70,
-                spread: 60,
-                origin: { y: 0.7 },
-                colors: ['#06b6d4', '#6366f1', '#a855f7'],
-              });
-            } catch {
-              // Ignore confetti error
-            }
-
-            // Record in local history
-            saveToHistory({
-              id: `${currentJobId}`,
-              url: meta.url,
-              title: meta.title,
-              thumbnail: meta.thumbnail,
-              platform: meta.platform,
-              format: selectedFormat,
-              quality: selectedQuality,
-              timestamp: Date.now(),
-              fileName: job.fileName || 'media_download',
-              fileSize: job.fileSize,
-            });
-          } else if (job.status === 'failed') {
-            clearInterval(interval);
-            setProcessing(false);
-            setProcessError(job.error || 'Media processing failed.');
-          }
-        } catch {
-          // Retry on network glitch
+  // Sequential polling avoids overlapping requests and is aborted on reset/unmount.
+  const pollJobStatus = useCallback(async (currentJobId: string, meta: MediaMetadata, controller: AbortController) => {
+    const signal = controller.signal;
+    const deadline = Date.now() + 20 * 60 * 1000;
+    let failures = 0;
+    while (!signal.aborted && Date.now() < deadline) {
+      try {
+        const res = await fetch(`/api/download/status/${currentJobId}`, { signal, cache: 'no-store' });
+        const data = await res.json();
+        if (signal.aborted) return;
+        if (!res.ok || !data.success) {
+          if (res.status >= 500) throw new Error('Temporary server error');
+          setProcessing(false);
+          setProcessError(data.message || 'Error checking download status.');
+          return;
         }
-      }, 500);
-
-      return () => {
-        isSubscribed = false;
-        clearInterval(interval);
-      };
-    },
-    [saveToHistory, selectedFormat, selectedQuality]
-  );
+        failures = 0;
+        const job: JobProgress = data.job;
+        setJobProgress(job);
+        if (job.status === 'completed') {
+          setProcessing(false);
+          setDownloadReady(true);
+          try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 }, colors: ['#06b6d4', '#6366f1', '#a855f7'] }); } catch { /* nonessential */ }
+          saveToHistory({
+            id: currentJobId, url: meta.url, title: meta.title, thumbnail: meta.thumbnail, platform: meta.platform,
+            format: selectedFormat, quality: selectedQuality, timestamp: Date.now(), fileName: job.fileName || 'media_download', fileSize: job.fileSize,
+          });
+          return;
+        }
+        if (job.status === 'failed') {
+          setProcessing(false);
+          setProcessError(job.error || 'Media processing failed.');
+          return;
+        }
+      } catch {
+        if (signal.aborted) return;
+        if (++failures >= 5) {
+          setProcessing(false);
+          setProcessError('Unable to reach the download worker. Please try again.');
+          return;
+        }
+      }
+      await new Promise<void>(resolve => {
+        const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
+        const timer = setTimeout(done, failures ? 3000 : 1000);
+        signal.addEventListener('abort', done, { once: true });
+        if (signal.aborted) done();
+      });
+    }
+    if (!signal.aborted) {
+      setProcessing(false);
+      setProcessError('Processing timed out. Please try again.');
+    }
+  }, [saveToHistory, selectedFormat, selectedQuality]);
 
   // Start Download Job
   const startDownload = useCallback(async () => {
-    if (!metadata) return;
-
+    if (!metadata || processing || !metadata.formats.some(f => f.type === selectedFormat && f.quality === selectedQuality)) return;
+    const controller = newOperation();
     setProcessing(true);
     setProcessError(null);
     setDownloadReady(false);
@@ -253,6 +255,7 @@ export function useDownload() {
           format: selectedFormat,
           quality: selectedQuality,
         }),
+        signal: controller.signal,
       });
 
       const data = await res.json();
@@ -261,16 +264,20 @@ export function useDownload() {
         throw new Error(data.message || 'Failed to initialize processing job.');
       }
 
+      if (controller.signal.aborted) return;
       setJobId(data.jobId);
-      pollJobStatus(data.jobId, metadata);
+      await pollJobStatus(data.jobId, metadata, controller);
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
       setProcessing(false);
       const msg = err instanceof Error ? err.message : 'Failed to start download.';
       setProcessError(msg);
     }
-  }, [metadata, selectedFormat, selectedQuality, pollJobStatus]);
+  }, [metadata, processing, selectedFormat, selectedQuality, pollJobStatus, newOperation]);
 
   const reset = useCallback(() => {
+    stopActive();
+    setAnalyzing(false);
     setUrl('');
     setMetadata(null);
     setAnalyzeError(null);
@@ -279,7 +286,7 @@ export function useDownload() {
     setProcessing(false);
     setDownloadReady(false);
     setProcessError(null);
-  }, []);
+  }, [stopActive]);
 
   return {
     url,
