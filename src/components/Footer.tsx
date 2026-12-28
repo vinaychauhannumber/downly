@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Download, ShieldCheck, Heart } from 'lucide-react';
+import { Download, ShieldCheck } from 'lucide-react';
 import { GitHubIcon } from './icons';
 
 export function Footer() {

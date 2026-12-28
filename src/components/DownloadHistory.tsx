@@ -1,5 +1,6 @@
 'use client';
 
+import Image from "next/image";
 import React from 'react';
 import { DownloadHistoryItem } from '@/lib/types';
 import { timeAgo } from '@/lib/utils';
@@ -64,7 +65,7 @@ export function DownloadHistory({
               >
                 <div className="flex items-center gap-3 min-w-0 pr-2">
                   <div className="relative w-14 h-10 rounded-md overflow-hidden bg-slate-900 shrink-0">
-                    <img
+                    <Image fill unoptimized sizes="56px"
                       src={item.thumbnail}
                       alt={item.title}
                       className="w-full h-full object-cover"

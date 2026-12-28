@@ -13,7 +13,6 @@ import {
   Calendar,
   ArrowRight,
   Download,
-  CheckCircle2,
   HelpCircle,
   Sparkles,
 } from 'lucide-react';
