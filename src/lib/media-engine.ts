@@ -18,6 +18,19 @@ const YTDLP_BIN = locateBinary('yt-dlp', process.env.YTDLP_PATH, [
 ]);
 
 export class MediaBusyError extends Error {}
+const messages: Partial<Record<MediaErrorCategory, string>> = {
+  rate_limit: 'The source is limiting requests. Please try again later.',
+  access_denied: 'The source denied access to this video.',
+  source_restricted: 'This video requires access that Downly does not have.',
+  network_failure: 'The connection to the source failed. Please try again later.',
+  server_failure: 'The source is temporarily unavailable. Please try again later.',
+  timeout: 'The media request timed out. Please try again later.',
+};
+export class SourceError extends Error {
+  constructor(readonly category: MediaErrorCategory, readonly retryAfter?: number) {
+    super(messages[category] ?? 'Could not read this video. Check that it is public and available.');
+  }
+}
 let probing = 0;
 
 function run(args: string[], timeoutMs: number, onProgress?: (percent: number) => void, workDir?: string): Promise<string> {
@@ -49,14 +62,14 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
     function abort(error: Error) {
       if (abortError) return;
       abortError = error;
-      category = error.message === 'Media processing timed out.' ? 'timeout' : 'resource_limit';
+      category = error instanceof SourceError && error.category === 'timeout' ? 'timeout' : 'resource_limit';
       timeoutReason = category === 'timeout' ? 'deadline' : null;
       try {
         if (proc.pid && process.platform !== 'win32') process.kill(-proc.pid, 'SIGKILL');
         else proc.kill('SIGKILL');
       } catch { /* Process already exited. */ }
     }
-    const timer = setTimeout(() => abort(new Error('Media processing timed out.')), timeoutMs);
+    const timer = setTimeout(() => abort(new SourceError('timeout')), timeoutMs);
     // Bound intermediate files as well as the final output. A host disk quota is still recommended.
     const sizeMonitor = workDir ? setInterval(() => {
       try {
@@ -86,9 +99,12 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
       if (!abortError && code !== 0) category = classifyYtDlpError(stderr);
       if (abortError) finish(abortError);
       else if (code === 0) finish();
-      else if (/private|sign in|login|authentication|bot|403|429|not available|unavailable/i.test(stderr)) {
-        finish(new Error('The source is unavailable, restricted, or rate-limited. Try an authorized public video later.'));
-      } else finish(new Error('The source could not be processed.'));
+      else {
+        const hint = stderr.match(/^retry-after:\s*(.+)$/im)?.[1]?.trim();
+        const seconds = hint && /^\d+$/.test(hint) ? Number(hint) :
+          hint ? Math.ceil((Date.parse(hint) - Date.now()) / 1000) : NaN;
+        finish(new SourceError(category, Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined));
+      }
     });
   });
 }
@@ -99,7 +115,18 @@ export async function inspectMedia(url: string) {
   if (probing >= 2) throw new MediaBusyError('The media analyzer is busy. Try again shortly.');
   probing++;
   try {
-    const json = await run(['--skip-download', '--dump-single-json', '--', source.url], 45000);
+    const args = ['--skip-download', '--extractor-retries', '0', '--dump-single-json', '--', source.url];
+    const deadline = Date.now() + 45_000;
+    const json = await run(args, 45_000).catch(async error => {
+      // Only retry transient metadata failures once within the original budget.
+      if (!(error instanceof SourceError) || !['network_failure', 'server_failure'].includes(error.category)) throw error;
+      const delay = (error.retryAfter ?? 1) * 1000;
+      if (Date.now() + delay + 5000 >= deadline) throw error;
+      await new Promise(resolve => setTimeout(resolve, delay));
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw error;
+      return run(args, remaining);
+    });
     return describeMedia(JSON.parse(json) as SourceInfo, source);
   } finally { probing--; }
 }
@@ -139,20 +166,23 @@ async function runTool(binary: string, args: string[], timeout: number, stage: M
 async function compatibleTracks(file: string) {
   try {
     const { stdout } = await runTool(FFPROBE_BIN, [
-      '-show_entries', 'stream=codec_type,codec_name,pix_fmt,profile:stream_disposition=attached_pic',
+      '-show_entries', 'stream=codec_type,codec_name,pix_fmt,profile,width,height:stream_disposition=attached_pic',
       '-of', 'json', file,
     ], 15_000, 'probe');
-    type Track = { codec_type: string; codec_name: string; pix_fmt?: string; profile?: string; disposition?: { attached_pic?: number } };
+    type Track = { codec_type: string; codec_name: string; pix_fmt?: string; profile?: string; width?: number; height?: number; disposition?: { attached_pic?: number } };
     const tracks: Track[] = JSON.parse(stdout.toString()).streams;
     const video = tracks.find(t => t.codec_type === 'video' && !t.disposition?.attached_pic);
     const audio = tracks.find(t => t.codec_type === 'audio');
+    const safe = (name?: string) => name && ['h264','hevc','vp9','av1','aac','opus','mp3','yuv420p','yuvj420p','yuv420p10le'].includes(name) ? name : 'other';
     return {
+      videoCodec: safe(video?.codec_name), audioCodec: safe(audio?.codec_name), pixelFormat: safe(video?.pix_fmt),
+      large: Math.min(video?.width ?? 0, video?.height ?? 0) >= 1080,
       video: video?.codec_name === 'h264' && video.pix_fmt === 'yuv420p',
       audio: audio?.codec_name === 'aac' && audio.profile === 'LC',
     };
   } catch {
     // Some hosts only provide the bundled FFmpeg. Normalize both tracks there.
-    return { video: false, audio: false };
+    return { video: false, audio: false, large: false, videoCodec: 'unknown', audioCodec: 'unknown', pixelFormat: 'unknown' };
   }
 }
 
@@ -162,6 +192,9 @@ export async function prepareMp4(file: string) {
   try {
     if (statSync(file).size > 250 * 1024 * 1024) throw new Error('Oversize input');
     const tracks = await compatibleTracks(file);
+    const preset = tracks.large ? 'ultrafast' : 'veryfast';
+    console.info(JSON.stringify({ event: 'mp4_plan', videoCodec: tracks.videoCodec, audioCodec: tracks.audioCodec,
+      pixelFormat: tracks.pixelFormat, videoAction: tracks.video ? 'copy' : preset, audioAction: tracks.audio ? 'copy' : 'encode' }));
     if (tracks.video && tracks.audio) {
       await checkFrame(file);
       return;
@@ -169,7 +202,7 @@ export async function prepareMp4(file: string) {
     await runTool(FFMPEG_BIN, [
       '-threads', '2', '-i', file, '-map', '0:V:0', '-map', '0:a:0',
       ...(tracks.video ? ['-c:v', 'copy'] : [
-        '-c:v', 'libx264', '-threads:v', '2', '-preset', 'veryfast', '-crf', '22',
+        '-c:v', 'libx264', '-threads:v', '2', '-preset', preset, '-crf', '22',
         '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-pix_fmt', 'yuv420p',
       ]),
       ...(tracks.audio ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-ac', '2', '-b:a', '160k']),
@@ -178,7 +211,8 @@ export async function prepareMp4(file: string) {
     if (statSync(temp).size > 250 * 1024 * 1024) throw new Error('Oversize output');
     await checkFrame(temp);
     await rename(temp, file);
-  } catch {
+  } catch (error) {
+    if ((error as { killed?: boolean })?.killed) throw new Error('Video processing exceeded the resource limit. Try a lower resolution.');
     throw new Error('Could not prepare a playable MP4 with video and audio. Try a different resolution.');
   } finally {
     await rm(temp, { force: true });

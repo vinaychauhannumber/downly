@@ -34,3 +34,21 @@ test('dependency check handles missing tools without exposing paths', async () =
   assert.deepEqual(JSON.parse(result.stdout), { event: 'media_dependencies', ffmpeg: null, ffprobe: null, ytDlp: null, libx264: false, aac: false });
   assert.doesNotMatch(result.stdout + result.stderr, /secret-tool/);
 });
+
+test('ambiguous warnings and numbers do not prove upstream throttling', () => {
+  for (const message of ['unavailable, private or rate-limited', 'format 429 missing', 'got 503 bytes']) {
+    assert.equal(classifyYtDlpError(message), 'extractor_failure');
+  }
+});
+
+test('startup can encode with the bundled H.264 and AAC encoders', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { createRequire } = await import('node:module');
+  const ffmpeg = createRequire(import.meta.url)('@ffmpeg-installer/ffmpeg').path;
+  const result = spawnSync(process.execPath, ['scripts/check-media-deps.mjs'], {
+    encoding: 'utf8', env: { ...process.env, FFMPEG_PATH: ffmpeg, YTDLP_PATH: '/missing' },
+  });
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.libx264, true);
+  assert.equal(report.aac, true);
+});

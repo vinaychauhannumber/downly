@@ -3,11 +3,13 @@ export type MediaErrorCategory = 'none' | 'rate_limit' | 'source_restricted' | '
 
 // Classify locally; never emit the raw extractor output, URL, arguments or credentials.
 export function classifyYtDlpError(stderr: string): MediaErrorCategory {
-  if (/\b429\b|too many requests|rate.?limit/i.test(stderr)) return 'rate_limit';
+  if (/HTTP (?:Error )?429\b|too many requests/i.test(stderr)) return 'rate_limit';
+  if (/HTTP (?:Error )?403\b|bot detection/i.test(stderr)) return 'access_denied';
+  // Generic lists of possible causes cannot identify a specific restriction.
+  if (/\bor\s+rate[- ]?limit/i.test(stderr)) return 'extractor_failure';
   if (/private|sign.?in|login|authentication|members.only|age.restrict/i.test(stderr)) return 'source_restricted';
-  if (/\b403\b|bot detection/i.test(stderr)) return 'access_denied';
-  if (/HTTP Error 5\d\d|\b50[0-9]\b|service unavailable/i.test(stderr)) return 'server_failure';
-  if (/timed? out|connection reset|network|temporary failure in name resolution/i.test(stderr)) return 'network_failure';
+  if (/HTTP (?:Error )?5\d\d\b|service unavailable/i.test(stderr)) return 'server_failure';
+  if (/timed? out|connection reset|network is unreachable|temporary failure in name resolution/i.test(stderr)) return 'network_failure';
   return 'extractor_failure';
 }
 
