@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describeMedia, type SourceInfo } from './media-info';
@@ -97,4 +97,72 @@ export async function downloadMedia(url: string, selector: string, format: 'mp4'
   if (format === 'mp3') args.push('-x', '--audio-format', 'mp3', '--audio-quality', quality.replace('kbps', 'K'));
   else args.push('--merge-output-format', 'mp4', '--remux-video', 'mp4');
   await run([...args, '--', url], 10 * 60 * 1000, onProgress, path.dirname(output));
+}
+
+// Decode a frame from the actual file, excluding cover art. Never expose
+// decoder diagnostics (which may contain local paths) to the client.
+async function checkFrame(file: string) {
+  const { stdout } = await runTool(FFMPEG_BIN, [
+    '-threads', '2', '-i', file, '-map', '0:V:0', '-frames:v', '1',
+    '-vf', 'scale=2:2', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1',
+  ], 30_000);
+  if (stdout.length !== 12) throw new Error('Missing decoded frame');
+}
+
+async function runTool(binary: string, args: string[], timeout: number) {
+  return new Promise<{ stdout: Buffer }>((resolve, reject) => {
+    execFile(/* turbopackIgnore: true */ binary,
+      ['-hide_banner', '-loglevel', 'error', '-protocol_whitelist', 'file,pipe', '-f', 'mov', ...args],
+      { env: { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, SystemRoot: process.env.SystemRoot }, timeout, killSignal: 'SIGKILL', encoding: 'buffer', maxBuffer: 128 * 1024 },
+      (error, stdout) => error ? reject(error) : resolve({ stdout }));
+  });
+}
+
+async function compatibleTracks(file: string) {
+  try {
+    const { stdout } = await runTool(process.env.FFPROBE_PATH || 'ffprobe', [
+      '-show_entries', 'stream=codec_type,codec_name,pix_fmt,profile:stream_disposition=attached_pic',
+      '-of', 'json', file,
+    ], 15_000);
+    type Track = { codec_type: string; codec_name: string; pix_fmt?: string; profile?: string; disposition?: { attached_pic?: number } };
+    const tracks: Track[] = JSON.parse(stdout.toString()).streams;
+    const video = tracks.find(t => t.codec_type === 'video' && !t.disposition?.attached_pic);
+    const audio = tracks.find(t => t.codec_type === 'audio');
+    return {
+      video: video?.codec_name === 'h264' && video.pix_fmt === 'yuv420p',
+      audio: audio?.codec_name === 'aac' && audio.profile === 'LC',
+    };
+  } catch {
+    // Some hosts only provide the bundled FFmpeg. Normalize both tracks there.
+    return { video: false, audio: false };
+  }
+}
+
+export async function prepareMp4(file: string) {
+  const { rename, rm } = await import('node:fs/promises');
+  const temp = path.join(path.dirname(file), 'compatible.mp4');
+  try {
+    if (statSync(file).size > 250 * 1024 * 1024) throw new Error('Oversize input');
+    const tracks = await compatibleTracks(file);
+    if (tracks.video && tracks.audio) {
+      await checkFrame(file);
+      return;
+    }
+    await runTool(FFMPEG_BIN, [
+      '-threads', '2', '-i', file, '-map', '0:V:0', '-map', '0:a:0',
+      ...(tracks.video ? ['-c:v', 'copy'] : [
+        '-c:v', 'libx264', '-threads:v', '2', '-preset', 'veryfast', '-crf', '22',
+        '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-pix_fmt', 'yuv420p',
+      ]),
+      ...(tracks.audio ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-ac', '2', '-b:a', '160k']),
+      '-fs', '263192576', '-movflags', '+faststart', '-n', temp,
+    ], 5 * 60_000);
+    if (statSync(temp).size > 250 * 1024 * 1024) throw new Error('Oversize output');
+    await checkFrame(temp);
+    await rename(temp, file);
+  } catch {
+    throw new Error('Could not prepare a playable MP4 with video and audio. Try a different resolution.');
+  } finally {
+    await rm(temp, { force: true });
+  }
 }
