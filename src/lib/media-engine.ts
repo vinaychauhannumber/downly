@@ -76,7 +76,7 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
         }
       } else {
         output += chunk.toString();
-        if (output.length > 8 * 1024 * 1024) abort(new Error('Media metadata exceeds the supported size.'));
+        if (output.length > 16 * 1024 * 1024) abort(new Error('Media metadata exceeds the supported size.'));
       }
     });
     proc.stderr.on('data', (chunk: Buffer) => { stderr = (stderr + chunk.toString()).slice(-4096); });
