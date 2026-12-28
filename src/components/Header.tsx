@@ -121,13 +121,8 @@ export function Header() {
             </Link>
           </nav>
 
-          {/* Right Action & Status */}
+          {/* Right Action */}
           <div className="hidden md:flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Media Engine Online</span>
-            </div>
-
             <a
               href="https://github.com/vinaychauhannumber/downly"
               target="_blank"
@@ -155,11 +150,6 @@ export function Header() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden border-t border-white/10 bg-[#0d0f18]/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Media Engine Online</span>
-          </div>
-
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
