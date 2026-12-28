@@ -49,14 +49,21 @@ The source may limit or reject automated access. Downly returns an error instead
 
 **Render:** `render.yaml` configures a persistent Node web service. The build script installs yt-dlp, installs npm dependencies from the lockfile and builds Next.js. The runtime also needs FFmpeg/ffprobe. Configure a writable, isolated temporary directory with restricted permissions.
 
-**Vercel frontend + persistent backend:** Set `BACKEND_API_URL` to the Render worker origin. The Next.js rewrites forward analysis, download creation, status and file delivery to that worker. Do not run background jobs on ephemeral serverless instances; jobs and files are intentionally stored on one persistent worker.
+**Vercel frontend + persistent backend:** Set `BACKEND_API_URL` to the Render worker origin. The Next.js rewrites forward health, analysis, download creation, status and file delivery to that worker. Do not run background jobs on ephemeral serverless instances; jobs and files are intentionally stored on one persistent worker.
 
 The worker is currently designed for a **single process/replica**. For horizontal scaling, use a shared queue, shared rate-limit store, dedicated worker processes and private object storage. A production deployment should also enforce outbound network restrictions, disk quotas and trusted-proxy IP handling. By default rate limits are shared; set TRUST_PROXY_HOPS only after verifying your proxy chain. The configured application does not include user accounts or billing.
+
+## Troubleshooting the hosted service
+
+If analysis returns a non-JSON response (such as a hosting-platform loading page), Downly shows a temporary backend-unavailability message rather than a JSON parser error. On Render's free plan, the service may spin down or be limited by usage. Check the Render dashboard for deploy errors, suspension, or usage limits. Do not continually retry or send keep-alive requests to bypass hosting limits.
+
+When the service is expected to be live, check `GET /api/health` on both the Render origin and the Vercel frontend. A successful response is JSON such as `{"success":true,"service":"downly","status":"reachable"}`; this verifies that the application route is reachable, not that the media processor or an external source is available. A non-JSON response or HTTP 429/5xx indicates a hosting or routing issue. Also verify that `BACKEND_API_URL` in Vercel points to the correct Render service origin. After updating environment variables, redeploy the frontend.
 
 ## API
 
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/api/health` | Check backend application reachability. |
 | POST | `/api/analyze` | Analyze a supported URL; returns media metadata and format options. |
 | POST | `/api/download` | Create a queued job using an available format/quality. |
 | GET | `/api/download/status/[jobId]` | Poll job progress and get the download link on completion. |

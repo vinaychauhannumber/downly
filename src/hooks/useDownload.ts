@@ -8,6 +8,7 @@ import {
   DownloadHistoryItem,
 } from '@/lib/types';
 import confetti from 'canvas-confetti';
+import { ApiResponseError, apiErrorMessage, readApiResponse } from '@/lib/api-response';
 
 const STORAGE_KEY = 'downly_download_history_v1';
 
@@ -147,19 +148,22 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       try {
         const res = await fetch('/api/analyze', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ url: targetUrl }),
           signal: controller.signal,
         });
 
-        const data = await res.json();
+        const data = await readApiResponse<{ data: MediaMetadata }>(res);
 
-        if (!res.ok || !data.success) {
+        if (!data.success) {
           throw new Error(data.message || data.error || 'Failed to analyze URL');
         }
 
         if (controller.signal.aborted) return;
         const meta: MediaMetadata = data.data;
+        if (!meta || !Array.isArray(meta.formats)) {
+          throw new ApiResponseError(res.status, 'The media server returned incomplete metadata. Please try again.');
+        }
         const first = meta.formats.find(f => f.type === preferredFormat && f.quality === preferredQuality)
           ?? meta.formats.find(f => f.type === preferredFormat) ?? meta.formats[0];
         if (!first) throw new Error('No supported formats found.');
@@ -167,7 +171,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         setSelectedFormatState(first.type);
         setSelectedQuality(first.quality);
       } catch (err: unknown) {
-        const errorMsg = err instanceof Error ? err.message : 'Could not process this media URL.';
+        const errorMsg = apiErrorMessage(err, 'Could not process this media URL.');
         if (!controller.signal.aborted) setAnalyzeError(errorMsg);
       } finally {
         if (!controller.signal.aborted) setAnalyzing(false);
@@ -183,17 +187,20 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     let failures = 0;
     while (!signal.aborted && Date.now() < deadline) {
       try {
-        const res = await fetch(`/api/download/status/${currentJobId}`, { signal, cache: 'no-store' });
-        const data = await res.json();
+        const res = await fetch(`/api/download/status/${currentJobId}`, { signal, cache: 'no-store', headers: { Accept: 'application/json' } });
+        const data = await readApiResponse<{ job: JobProgress }>(res);
         if (signal.aborted) return;
-        if (!res.ok || !data.success) {
-          if (res.status >= 500) throw new Error('Temporary server error');
+        if (!data.success) {
+          if (res.status >= 500) throw new ApiResponseError(res.status, data.message || 'Temporary server error. Please try again.');
           setProcessing(false);
           setProcessError(data.message || 'Error checking download status.');
           return;
         }
         failures = 0;
         const job: JobProgress = data.job;
+        if (!job || typeof job.status !== 'string') {
+          throw new ApiResponseError(res.status, 'The media server returned an incomplete job status.');
+        }
         setJobProgress(job);
         if (job.status === 'completed') {
           setProcessing(false);
@@ -210,11 +217,12 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           setProcessError(job.error || 'Media processing failed.');
           return;
         }
-      } catch {
+      } catch (err) {
         if (signal.aborted) return;
-        if (++failures >= 5) {
+        const nonRetryable = err instanceof ApiResponseError && err.status >= 400 && err.status < 500;
+        if (nonRetryable || ++failures >= 5) {
           setProcessing(false);
-          setProcessError('Unable to reach the download worker. Please try again.');
+          setProcessError(apiErrorMessage(err, 'Unable to reach the download worker. Please try again.'));
           return;
         }
       }
@@ -249,7 +257,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     try {
       const res = await fetch('/api/download', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           url: metadata.url,
           format: selectedFormat,
@@ -258,19 +266,22 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         signal: controller.signal,
       });
 
-      const data = await res.json();
+      const data = await readApiResponse<{ jobId: string }>(res);
 
-      if (!res.ok || !data.success) {
+      if (!data.success) {
         throw new Error(data.message || 'Failed to initialize processing job.');
       }
 
       if (controller.signal.aborted) return;
+      if (typeof data.jobId !== 'string' || !data.jobId) {
+        throw new ApiResponseError(res.status, 'The media server did not return a valid job ID.');
+      }
       setJobId(data.jobId);
       await pollJobStatus(data.jobId, metadata, controller);
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
       setProcessing(false);
-      const msg = err instanceof Error ? err.message : 'Failed to start download.';
+      const msg = apiErrorMessage(err, 'Failed to start download.');
       setProcessError(msg);
     }
   }, [metadata, processing, selectedFormat, selectedQuality, pollJobStatus, newOperation]);
