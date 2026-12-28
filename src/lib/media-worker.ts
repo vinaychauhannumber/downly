@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { JobQueue } from './job-queue';
-import { inspectMedia, downloadMedia } from './media-engine';
+import { inspectMedia, downloadMedia, prepareMp4 } from './media-engine';
 import { boundedInt, isJobId, isValidQuality, normalizeMediaUrl } from './media-policy';
 import { createSafeFileName } from './security';
 import { formatFileSize } from './utils';
@@ -123,6 +123,10 @@ async function processJob(jobId: string, url: string, format: MediaFormatType, q
     lastPercent = next;
     update(jobId, { progress: next, stage: 'Downloading source streams (estimated overall progress)...' });
   });
+  if (format === 'mp4') {
+    update(jobId, { status: 'transcoding', progress: 90, stage: 'Checking video playback and converting if needed...' });
+    await prepareMp4(filePath);
+  }
   update(jobId, { status: 'packaging', progress: 95, stage: 'Checking the output file...' });
   const size = fs.statSync(filePath).size;
   if (size <= 0 || size > MAX_BYTES) throw new Error('The file is empty or exceeds the 250 MB limit.');

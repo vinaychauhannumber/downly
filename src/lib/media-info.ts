@@ -52,7 +52,8 @@ export function describeMedia(info: SourceInfo, source: MediaSource): { metadata
   const m4a = audio.filter(f => f.ext === 'm4a').sort((a, b) => (b.abr ?? b.tbr ?? 0) - (a.abr ?? a.tbr ?? 0))[0];
   const videos = formats.filter(f => f.ext === 'mp4' && hasVideo(f) && number(f.width) && number(f.height) && (hasAudio(f) || m4a));
   const shortSide = (f: SourceFormat) => Math.min(f.width!, f.height!);
-  videos.sort((a, b) => shortSide(b) - shortSide(a) || (b.fps ?? 0) - (a.fps ?? 0) || (b.tbr ?? 0) - (a.tbr ?? 0));
+  const isAvc = (f: SourceFormat) => Number(/^(avc1|h264)/i.test(f.vcodec ?? ''));
+  videos.sort((a, b) => shortSide(b) - shortSide(a) || isAvc(b) - isAvc(a) || (b.fps ?? 0) - (a.fps ?? 0) || (b.tbr ?? 0) - (a.tbr ?? 0));
   const choices: MediaChoice[] = [];
   const used = new Set<string>();
   for (const cap of [1080, 720, 480, 360]) {

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
@@ -89,10 +90,12 @@ test('worker processes a mocked, authorized media job and rejects unavailable qu
   const temp = mkdtempSync(path.join(tmpdir(),'downly-test-'));
   t.after(()=>rmSync(temp,{recursive:true,force:true}));
   const executable=path.join(temp,'fake-yt-dlp');
-  writeFileSync(executable, '#!/usr/bin/env node\nconst fs=require("node:fs"); const args=process.argv.slice(2); if(args.includes("--dump-single-json")) console.log('+JSON.stringify(JSON.stringify(fixture))+'); else { console.log("[download] 51.0%"); const out=args[args.indexOf("-o")+1].replace("%(ext)s",args.includes("-x")?"mp3":"mp4"); fs.writeFileSync(out,"synthetic test bytes"); }\n');
+  writeFileSync(executable, '#!/usr/bin/env node\nconst fs=require("node:fs"); const args=process.argv.slice(2); if(args.includes("--dump-single-json")) console.log('+JSON.stringify(JSON.stringify(fixture))+'); else { console.log("[download] 51.0%"); const out=args[args.indexOf("-o")+1].replace("%(ext)s",args.includes("-x")?"mp3":"mp4"); fs.copyFileSync(require("node:path").join(__dirname,"fixture.mp4"),out); }\n');
   chmodSync(executable,0o700);
   process.env.TEMP_DIR=path.join(temp,'jobs');
   process.env.YTDLP_PATH=executable;
+  const { FFMPEG_BIN } = await import('../.test-build/media-engine.js');
+  makeClip(FFMPEG_BIN, path.join(temp, 'fixture.mp4'), 'libx264');
   const {createJob,getJob}=await import('../.test-build/media-worker.js');
   const id=createJob(source.url,'mp4','480p');
   const missing=createJob(source.url,'mp4','1080p');
@@ -104,4 +107,32 @@ test('worker processes a mocked, authorized media job and rejects unavailable qu
   assert.equal(getJob(id).progress,100);
   assert.ok(getJob(id).expiresAt);
   assert.equal(getJob(missing).status,'failed');
+});
+
+function makeClip(bin, file, codec) {
+  execFileSync(bin, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=64x96:rate=10',
+    '-f', 'lavfi', '-i', 'anullsrc', '-t', '0.5', '-c:v', codec, '-c:a', 'aac', file]);
+}
+
+test('selects AVC ahead of VP9 at the same resolution', () => {
+  const avc = fixture.formats[1];
+  const vp9 = { ...avc, format_id: 'vp9', vcodec: 'vp9', fps: 60 };
+  const result = describeMedia({ ...fixture, formats: [vp9, avc] }, source);
+  assert.equal(result.choices[0].selector, avc.format_id);
+});
+
+test('normalizes VP9 to AVC and rejects audio-only or corrupt MP4 files', async t => {
+  const { FFMPEG_BIN, prepareMp4 } = await import('../.test-build/media-engine.js');
+  const dir = mkdtempSync(path.join(tmpdir(), 'downly-playback-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'media.mp4');
+  makeClip(FFMPEG_BIN, file, 'libvpx-vp9');
+  await prepareMp4(file);
+  const output = execFileSync(FFMPEG_BIN, ['-v', 'error', '-c:v', 'h264', '-i', file,
+    '-map', '0:v:0', '-frames:v', '1', '-f', 'rawvideo', 'pipe:1']);
+  assert.equal(output.length, 64 * 96 * 1.5);
+  execFileSync(FFMPEG_BIN, ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc', '-t', '0.5', '-c:a', 'aac', file]);
+  await assert.rejects(prepareMp4(file), /playable MP4/);
+  writeFileSync(file, 'broken');
+  await assert.rejects(prepareMp4(file), /playable MP4/);
 });
