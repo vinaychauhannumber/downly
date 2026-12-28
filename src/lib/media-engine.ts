@@ -1,7 +1,7 @@
 import { spawn, execFile } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { describeMedia, type SourceInfo } from './media-info';
+import { describeMedia, type SourceInfo, type MediaSource } from './media-info';
 import { normalizeMediaUrl } from './media-policy';
 import { classifyYtDlpError, recordMediaDiagnostic, type MediaStage, type MediaErrorCategory } from './media-diagnostics';
 
@@ -28,10 +28,44 @@ const messages: Partial<Record<MediaErrorCategory, string>> = {
 };
 export class SourceError extends Error {
   constructor(readonly category: MediaErrorCategory, readonly retryAfter?: number) {
-    super(messages[category] ?? 'Could not read this video. Check that it is public and available.');
+    super(category === 'rate_limit' && retryAfter
+      ? 'The source is limiting requests. Wait ' + retryAfter + ' seconds before retrying.'
+      : messages[category] ?? 'Could not read this video. Check that it is public and available.');
   }
 }
-let probing = 0;
+type Inspection = ReturnType<typeof describeMedia>;
+type SourceState = {
+  pending: Map<string, Promise<Inspection>>;
+  recent: Map<string, { expires: number; value: Inspection }>;
+  blocked: Map<MediaSource['platform'], number>;
+};
+// Next may bundle the analyze and download routes separately on the same worker.
+const shared = globalThis as typeof globalThis & { __downlySources?: SourceState };
+const sources: SourceState = shared.__downlySources ??= {
+  pending: new Map(), recent: new Map(), blocked: new Map(),
+};
+
+export function checkSourceCooldown(url: string) {
+  const source = normalizeMediaUrl(url);
+  if (!source) throw new Error('Unsupported media URL.');
+  const remaining = (sources.blocked.get(source.platform) ?? 0) - Date.now();
+  if (remaining > 0) throw new SourceError('rate_limit', Math.ceil(remaining / 1000));
+  return source;
+}
+
+async function extract(source: MediaSource, args: string[], timeout: number, progress?: (percent: number) => void, dir?: string) {
+  checkSourceCooldown(source.url);
+  const runtime = source.platform === 'youtube' ? ['--js-runtimes', 'node:' + process.execPath] : [];
+  try {
+    return await run([...runtime, ...args, '--', source.url], timeout, progress, dir);
+  } catch (error) {
+    if (!(error instanceof SourceError) || error.category !== 'rate_limit') throw error;
+    const delay = error.retryAfter ?? 120;
+    const until = Math.max(sources.blocked.get(source.platform) ?? 0, Date.now() + delay * 1000);
+    sources.blocked.set(source.platform, until);
+    throw new SourceError('rate_limit', Math.ceil((until - Date.now()) / 1000));
+  }
+}
 
 function run(args: string[], timeoutMs: number, onProgress?: (percent: number) => void, workDir?: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -110,32 +144,52 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
 }
 
 export async function inspectMedia(url: string) {
-  const source = normalizeMediaUrl(url);
-  if (!source) throw new Error('Unsupported media URL.');
-  if (probing >= 2) throw new MediaBusyError('The media analyzer is busy. Try again shortly.');
-  probing++;
+  const source = checkSourceCooldown(url);
+  const now = Date.now();
+  for (const [key, entry] of sources.recent) if (entry.expires <= now) sources.recent.delete(key);
+  const hit = sources.recent.get(source.url);
+  if (hit) return hit.value;
+  const inflight = sources.pending.get(source.url);
+  if (inflight) return inflight;
+  if (sources.pending.size >= 2) throw new MediaBusyError('The media analyzer is busy. Try again shortly.');
+  const task = probeSource(source);
+  sources.pending.set(source.url, task);
   try {
-    const args = ['--skip-download', '--extractor-retries', '0', '--dump-single-json', '--', source.url];
-    const deadline = Date.now() + 45_000;
-    const json = await run(args, 45_000).catch(async error => {
-      // Only retry transient metadata failures once within the original budget.
-      if (!(error instanceof SourceError) || !['network_failure', 'server_failure'].includes(error.category)) throw error;
-      const delay = (error.retryAfter ?? 1) * 1000;
-      if (Date.now() + delay + 5000 >= deadline) throw error;
-      await new Promise(resolve => setTimeout(resolve, delay));
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) throw error;
-      return run(args, remaining);
-    });
-    return describeMedia(JSON.parse(json) as SourceInfo, source);
-  } finally { probing--; }
+    const value = await task;
+    // Store only parsed metadata and format selectors, never raw extractor responses.
+    if (sources.recent.size >= 32) sources.recent.delete(sources.recent.keys().next().value!);
+    sources.recent.set(source.url, { value, expires: Date.now() + 60_000 });
+    return value;
+  } finally { sources.pending.delete(source.url); }
+}
+
+async function probeSource(source: MediaSource) {
+  const args = ['--skip-download', '--extractor-retries', '0', '--dump-single-json'];
+  const deadline = Date.now() + 45_000;
+  const json = await extract(source, args, 45_000).catch(async error => {
+    // Only retry transient metadata failures once within the original budget.
+    if (!(error instanceof SourceError) || !['network_failure', 'server_failure'].includes(error.category)) throw error;
+    const delay = (error.retryAfter ?? 1) * 1000;
+    if (Date.now() + delay + 5000 >= deadline) throw error;
+    await new Promise(resolve => setTimeout(resolve, delay));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw error;
+    return extract(source, args, remaining);
+  });
+  return describeMedia(JSON.parse(json) as SourceInfo, source);
 }
 
 export async function downloadMedia(url: string, selector: string, format: 'mp4' | 'mp3', quality: string, output: string, onProgress: (percent: number) => void) {
   const args = ['--ffmpeg-location', FFMPEG_BIN, '--newline', '--max-filesize', '250M', '-f', selector, '-o', output];
   if (format === 'mp3') args.push('-x', '--audio-format', 'mp3', '--audio-quality', quality.replace('kbps', 'K'));
   else args.push('--merge-output-format', 'mp4', '--remux-video', 'mp4');
-  await run([...args, '--', url], 10 * 60 * 1000, onProgress, path.dirname(output));
+  const source = checkSourceCooldown(url);
+  try {
+    await extract(source, args, 10 * 60 * 1000, onProgress, path.dirname(output));
+  } catch (error) {
+    sources.recent.delete(source.url);
+    throw error;
+  }
 }
 
 // Decode a frame from the actual file, excluding cover art. Never expose

@@ -3,6 +3,9 @@ export type MediaErrorCategory = 'none' | 'rate_limit' | 'source_restricted' | '
 
 // Classify locally; never emit the raw extractor output, URL, arguments or credentials.
 export function classifyYtDlpError(stderr: string): MediaErrorCategory {
+  // Prefer the final extractor error over unrelated warnings from earlier requests.
+  const terminal = stderr.trim().split(/\r?\n/).reverse().find(line => /^ERROR:/i.test(line));
+  if (terminal) stderr = terminal;
   if (/HTTP (?:Error )?429\b|too many requests/i.test(stderr)) return 'rate_limit';
   if (/HTTP (?:Error )?403\b|bot detection/i.test(stderr)) return 'access_denied';
   // Generic lists of possible causes cannot identify a specific restriction.

@@ -8,6 +8,7 @@ test('classifies extractor failures without emitting raw diagnostics', () => {
     ['This video is private; sign in', 'source_restricted'],
     ['HTTP Error 403: Forbidden', 'access_denied'],
     ['HTTP Error 503: Service Unavailable', 'server_failure'],
+    ['WARNING: HTTP Error 429\nERROR: Sign in to view', 'source_restricted'],
     ['Connection reset', 'network_failure'],
     ['unrecognized extractor issue', 'extractor_failure'],
   ];

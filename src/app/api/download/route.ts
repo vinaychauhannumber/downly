@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { DownloadRequestSchema } from '@/lib/validators';
 import { checkRateLimit, isSafeUrl, requestRateKey } from '@/lib/security';
 import { getProviderForUrl } from '@/lib/providers';
+import { checkSourceCooldown, SourceError } from '@/lib/media-engine';
 import { createJob, QueueFullError } from '@/lib/media-worker';
 
 export async function POST(req: NextRequest) {
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Create job in the processing worker
+    checkSourceCooldown(url);
     const jobId = createJob(url, format, quality);
 
     return NextResponse.json({
@@ -75,6 +77,10 @@ export async function POST(req: NextRequest) {
       statusUrl: `/api/download/status/${jobId}`,
     });
   } catch (error: unknown) {
+    if (error instanceof SourceError && error.retryAfter) {
+      return NextResponse.json({ error: error.category, message: error.message },
+        { status: 503, headers: { 'Retry-After': String(error.retryAfter) } });
+    }
     if (error instanceof QueueFullError) {
       return NextResponse.json({ error: 'Queue Full', message: error.message }, { status: 503, headers: { 'Retry-After': '30' } });
     }
