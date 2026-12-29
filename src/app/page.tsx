@@ -1,39 +1,23 @@
-// Server Component — no 'use client'
-// All static SEO content (H1, FAQs, tools grid, guides grid) is pre-rendered
-// in HTML so Googlebot can read it without executing JavaScript.
-
-import React from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Header } from '@/components/Header';
-import { Hero } from '@/components/Hero';
 import { HomeDownloader } from '@/components/HomeDownloader';
-import { PlatformCards } from '@/components/PlatformCards';
-import { HowItWorks } from '@/components/HowItWorks';
-import { Features } from '@/components/Features';
-import { FAQ } from '@/components/FAQ';
 import { Footer } from '@/components/Footer';
 import { StructuredData } from '@/components/StructuredData';
 import { AdBanner } from '@/components/AdBanner';
-import { SEO_TOOLS } from '@/lib/seo-data';
-import { GUIDES_DATA } from '@/lib/guides-data';
-import { ArrowRight, Sparkles, BookOpen } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
-// Page-level metadata (overrides layout defaults for the homepage).
-// Tuned for primary search intents: "youtube video downloader",
-// "instagram reels downloader", "youtube mp3 downloader".
 export const metadata: Metadata = {
   title: 'Free YouTube Video & Instagram Reels Downloader – Downly',
   description:
     'Download YouTube videos in 1080p Full HD MP4 or convert to 320kbps MP3 audio. Save Instagram Reels and videos in HD. 100% free, no watermark, no login.',
   alternates: {
-    canonical: 'https://downlyfree.onrender.com',
+    canonical: 'https://downly.co.uk',
   },
   openGraph: {
     title: 'Free YouTube Video & Instagram Reels Downloader – Downly',
     description:
       'Download YouTube videos in 1080p MP4 or 320kbps MP3. Save Instagram Reels in HD. Free, fast, no watermark.',
-    url: 'https://downlyfree.onrender.com',
+    url: 'https://downly.co.uk',
     siteName: 'Downly',
     type: 'website',
     images: [
@@ -54,179 +38,62 @@ export const metadata: Metadata = {
   },
 };
 
-// Static FAQ data — defined here so it's embedded in server-rendered HTML
-// AND fed into the FAQPage JSON-LD schema.
 const homepageFaqs = [
   {
-    question: 'What platforms are supported by Downly?',
-    answer:
-      'Downly currently supports publicly accessible YouTube videos, YouTube Shorts, Instagram Reels, and Instagram video posts in full compliance with public access policies.',
+    question: 'Which links can I use?',
+    answer: 'Paste a public YouTube video, Short, Instagram Reel or video post. Private posts and videos that require a login are unavailable.',
   },
   {
-    question: 'Can I download 1080p Full HD YouTube videos with sound?',
-    answer:
-      'Yes! Downly merges separate 1080p Full HD video streams and high-fidelity AAC stereo audio into a single, perfectly synchronized MP4 file with zero audio lag.',
+    question: 'How do I save just the audio?',
+    answer: 'Paste the link and select Continue. Choose MP3, pick a bitrate and download the file.',
   },
   {
-    question: 'Can I convert YouTube videos to 320kbps MP3 audio?',
-    answer:
-      'Yes. Switch the format to MP3 Audio and choose up to 320 kbps target bitrate. Actual audio quality depends on the source.',
+    question: 'Why is 1080p sometimes missing?',
+    answer: 'Available resolutions depend on the original upload and the versions the platform makes available.',
   },
   {
-    question: 'Is Downly free and safe to use?',
-    answer:
-      'Downly is 100% free with no registration, no adware, and no desktop executable software required. All processing is securely executed in the cloud.',
+    question: 'Where are my downloads saved?',
+    answer: 'Check your browser’s downloads list or the Downloads folder on your device.',
   },
 ];
 
 export default function HomePage() {
-  const toolsList = Object.values(SEO_TOOLS);
-  const guidesList = Object.values(GUIDES_DATA).slice(0, 4);
-
   return (
-    <div className="min-h-screen bg-[#08090d] text-slate-100 flex flex-col bg-grid-pattern selection:bg-cyan-500 selection:text-black">
-      {/* Schema.org Structured Data — rendered in server HTML */}
+    <div className="min-h-screen bg-[#101112] font-[family-name:var(--font-geist-sans)] text-neutral-100 selection:bg-emerald-300 selection:text-black">
       <StructuredData
-        appName="Downly – Free YouTube Video & Instagram Reels Downloader"
-        appDescription="Download public Instagram Reels, feed videos, YouTube videos, and Shorts in 1080p MP4 or 320kbps MP3 audio."
-        appUrl="https://downlyfree.onrender.com"
+        appName="Downly"
+        appDescription="Download public YouTube and Instagram videos as MP4 or MP3."
+        appUrl="https://downly.co.uk"
         faqItems={homepageFaqs}
       />
-
-      {/* Top Header */}
       <Header />
-
-      <main className="flex-1">
-        {/* Hero Section with primary H1 — server-rendered */}
-        <Hero />
-
-        {/* Top Ad Unit */}
-        <AdBanner slot="1000000001" label="Sponsored" />
-
-        {/* Interactive Downloader Widget (Client Component) */}
-        <HomeDownloader />
-
-        {/* Supported Platforms Section — server-rendered */}
-        <PlatformCards />
-
-        {/* Mid-Page Ad Unit */}
-        <AdBanner slot="1000000002" label="Advertisement" />
-
-        {/* Dedicated High-Intent Downloader Tools Grid — server-rendered */}
-        <section
-          className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/5"
-          aria-label="Specialized Downloader Tools"
-        >
-          <div className="text-center max-w-3xl mx-auto mb-12 space-y-3">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Dedicated Downloader Tools</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-              Fast, Specialized Tools for Every Media Type
-            </h2>
-            <p className="text-sm sm:text-base text-slate-400">
-              Access optimized download pipelines tailored specifically for Instagram Reels,
-              YouTube videos, vertical Shorts, and MP3 audio conversions.
+      <main>
+        <section aria-labelledby="title" className="pt-16 pb-14 sm:pt-28 sm:pb-24">
+          <div className="mb-8 px-5 text-center">
+            <h1 id="title" className="text-[clamp(2rem,6vw,3.5rem)] font-semibold leading-tight tracking-[-0.05em]">
+              Video downloader
+            </h1>
+            <p className="mx-auto mt-3 max-w-lg text-base text-neutral-400 sm:text-lg">
+              Save a YouTube or Instagram video as MP4 or MP3.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {toolsList.map((tool) => (
-              <Link
-                key={tool.slug}
-                href={`/${tool.slug}`}
-                className="group p-6 rounded-3xl bg-slate-950/60 border border-white/10 hover:border-cyan-500/40 hover:bg-white/[0.02] transition-all flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-400 text-[11px] font-semibold uppercase">
-                      {tool.badge}
-                    </span>
-                    <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" aria-hidden="true" />
-                  </div>
-
-                  <h3 className="text-base font-bold text-white group-hover:text-cyan-300 transition-colors">
-                    {tool.h1}
-                  </h3>
-
-                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">
-                    {tool.subtitle}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-white/5 mt-4 text-[11px] font-semibold text-cyan-400 flex items-center gap-1">
-                  <span>Open Tool</span>
-                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                </div>
-              </Link>
-            ))}
-          </div>
+          <HomeDownloader />
         </section>
-
-        {/* How It Works Section — server-rendered */}
-        <HowItWorks />
-
-        {/* Core Features — server-rendered */}
-        <Features />
-
-        {/* SEO Guides Section — server-rendered */}
-        <section
-          className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-white/5"
-          aria-label="Download Guides and Tutorials"
-        >
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-2">
-                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Knowledge &amp; Step-by-Step Guides</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Latest Download Tutorials
-              </h2>
-            </div>
-
-            <Link
-              href="/guides"
-              className="text-xs font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5 shrink-0"
-            >
-              <span>View All Guides ({Object.keys(GUIDES_DATA).length})</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {guidesList.map((guide) => (
-              <Link
-                key={guide.slug}
-                href={`/guides/${guide.slug}`}
-                className="group p-5 rounded-2xl bg-slate-950/50 border border-white/5 hover:border-cyan-500/30 hover:bg-white/[0.02] transition-all flex flex-col justify-between"
-              >
-                <div className="space-y-2.5">
-                  <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 text-[10px] font-semibold uppercase">
-                    {guide.category}
-                  </span>
-                  <h3 className="text-xs font-bold text-white group-hover:text-cyan-300 transition-colors line-clamp-2">
-                    {guide.h1}
-                  </h3>
-                  <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                    {guide.summary}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-white/5 mt-4 text-[11px] text-slate-500 font-mono">
-                  {guide.readTime}
-                </div>
-              </Link>
-            ))}
-          </div>
+        <AdBanner slot="1000000001" format="horizontal" />
+        <section id="faq" className="mx-auto max-w-3xl scroll-mt-8 px-5 pb-16">
+          <h2 className="mb-4 text-xl font-semibold tracking-tight">Common questions</h2>
+          {homepageFaqs.map(({ question, answer }) => (
+            <details key={question} className="group border-t border-white/10 last:border-b">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[15px] text-neutral-200 hover:text-white [&::-webkit-details-marker]:hidden">
+                {question}
+                <Plus aria-hidden="true" className="size-4 shrink-0 text-neutral-400 group-open:rotate-45" />
+              </summary>
+              <p className="max-w-prose pb-5 text-[15px] leading-relaxed text-neutral-400">{answer}</p>
+            </details>
+          ))}
         </section>
-
-        {/* FAQ Accordion — server-rendered */}
-        <FAQ />
+        <AdBanner slot="1000000002" format="horizontal" />
       </main>
-
-      {/* Footer */}
       <Footer />
     </div>
   );
