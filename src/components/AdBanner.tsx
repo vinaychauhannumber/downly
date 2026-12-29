@@ -61,9 +61,9 @@ export function AdBanner({
   return (
     <div
       ref={adRef}
-      className={`w-full max-w-4xl mx-auto my-6 overflow-hidden px-4 text-center ${className}`}
+      className={`w-full max-w-4xl mx-auto has-[ins[data-ad-status=unfilled]]:hidden overflow-hidden px-4 text-center ${className}`}
     >
-      <div className="text-[10px] text-slate-500 uppercase tracking-wider mb-1">
+      <div className="hidden has-[+ins[data-ad-status=filled]]:block text-[10px] text-slate-400 uppercase tracking-wider mb-1">
         {label}
       </div>
       <ins
