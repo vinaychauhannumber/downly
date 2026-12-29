@@ -54,11 +54,7 @@ export function HomeDownloader() {
       {/* Media Analysis & Download Configuration Card */}
       {metadata && (
         <div className="w-full max-w-3xl mx-auto px-4 mt-8 animate-fadeIn">
-          <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-cyan-500/25 shadow-2xl space-y-6 relative overflow-hidden bg-[#0d101b]/90">
-            {/* Subtle top gradient accent */}
-            <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-500" />
-
-            {/* 1. Media Preview (Thumbnail, Title, Author) */}
+          <div className="space-y-6 rounded-2xl border border-white/10 bg-[#191b1c] p-5 sm:p-7">
             <MediaPreview metadata={metadata} />
 
             {/* Download Flow States */}
@@ -108,7 +104,7 @@ export function HomeDownloader() {
                   type="button"
                   onClick={startDownload}
                   disabled={processing || !metadata.formats.some(f => f.type === selectedFormat && f.quality === selectedQuality)}
-                  className="w-full inline-flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-xl shadow-cyan-500/25 hover:shadow-cyan-500/40 transition-all duration-200 active:scale-[0.99]"
+                  className="w-full inline-flex items-center justify-center gap-3 py-4 px-6 rounded-xl font-bold text-base text-slate-950 bg-emerald-300 hover:bg-emerald-200 disabled:opacity-50"
                 >
                   <Download className="w-5 h-5 stroke-[2.5]" />
                   <span>Download {selectedFormat.toUpperCase()} ({selectedQuality})</span>
