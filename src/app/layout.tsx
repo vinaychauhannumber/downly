@@ -17,7 +17,10 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://downly.co.uk'),
   title: 'Downly',
   verification: {
-    google: process.env.GOOGLE_SITE_VERIFICATION || 'NRgD68lehG4lWClUSrEkuVhLb4PIMPGbgfQNjRG_tDA',
+    google: [
+      process.env.GOOGLE_SITE_VERIFICATION || 'NRgD68lehG4lWClUSrEkuVhLb4PIMPGbgfQNjRG_tDA',
+      'WZyuUj4wWtiSDlldFRo3N3ILai-f_lHeY7T8706_Lw4',
+    ],
     other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : {},
   },
 };
