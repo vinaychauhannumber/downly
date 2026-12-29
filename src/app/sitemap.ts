@@ -1,51 +1,13 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { SEO_TOOLS } from '@/lib/seo-data';
 import { GUIDES_DATA } from '@/lib/guides-data';
-
-import { SITE_URL } from '@/lib/site-config';
-
-// Dynamic domain resolution supports Vercel, Render, or custom domains.
-const BASE_URL = SITE_URL;
+import { INFO } from '@/lib/info';
+import { absolute } from '@/lib/site-config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
-  const routes: MetadataRoute.Sitemap = [
-    // Homepage — highest priority
-    {
-      url: BASE_URL,
-      lastModified: now,
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    // Guides index page
-    {
-      url: `${BASE_URL}/guides`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
-  ];
-
-  // All SEO landing tool pages (9+ tools)
-  Object.keys(SEO_TOOLS).forEach((slug) => {
-    routes.push({
-      url: `${BASE_URL}/${slug}`,
-      lastModified: now,
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    });
-  });
-
-  // All educational guide articles
-  Object.keys(GUIDES_DATA).forEach((slug) => {
-    routes.push({
-      url: `${BASE_URL}/guides/${slug}`,
-      lastModified: now,
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    });
-  });
-
-  return routes;
+  const paths = ['/', '/guides', ...Object.keys(SEO_TOOLS).map(slug => '/' + slug),
+    ...Object.keys(INFO).map(slug => '/' + slug),
+    ...Object.keys(GUIDES_DATA).map(slug => '/guides/' + slug)];
+  // Omit lastmod until the content store tracks individual revision timestamps.
+  return paths.map(path => ({ url: absolute(path) }));
 }

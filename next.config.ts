@@ -44,8 +44,17 @@ const nextConfig: NextConfig = {
     }
     return [];
   },
+  async redirects() {
+    return [{ source: '/instagram-reels-downloader', destination: '/instagram-reel-downloader', permanent: true }];
+  },
   async headers() {
+    const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, nosnippet' }];
     return [
+      { source: '/api/:path*', headers: noIndex },
+      { source: '/indexnow.txt', headers: noIndex },
+      ...['url', 'video', 'jobId', 'search', 'q'].map(key => ({
+        source: '/:path*', has: [{ type: 'query' as const, key }], headers: noIndex,
+      })),
       {
         source: '/:path*',
         headers: [

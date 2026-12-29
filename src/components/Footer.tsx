@@ -1,3 +1,4 @@
+import { INFO } from '@/lib/info';
 import Link from 'next/link';
 import { SEO_TOOLS } from '@/lib/seo-data';
 
@@ -9,13 +10,18 @@ export function Footer() {
           <summary className="cursor-pointer font-medium text-neutral-200">All tools</summary>
           <nav aria-label="Download tools" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Object.values(SEO_TOOLS).map(tool => (
-              <Link key={tool.slug} href={'/' + tool.slug} className="hover:text-white">{tool.h1}</Link>
+              <Link prefetch={false} key={tool.slug} href={'/' + tool.slug} className="hover:text-white">{tool.h1}</Link>
             ))}
           </nav>
         </details>
+        <nav aria-label="Site information" className="flex flex-wrap gap-x-5 gap-y-2 pt-5">
+          {Object.entries(INFO).map(([slug, item]) => (
+            <Link prefetch={false} key={slug} href={'/' + slug} className="hover:text-white">{item.label}</Link>
+          ))}
+        </nav>
         <div className="flex items-center gap-5 py-6">
           <span className="mr-auto">© {new Date().getFullYear()} Downly</span>
-          <Link href="/guides" className="hover:text-white">Guides</Link>
+          <Link prefetch={false} href="/guides" className="hover:text-white">Guides</Link>
           <a href="https://github.com/vinaychauhannumber/downly" className="hover:text-white">GitHub</a>
         </div>
       </div>

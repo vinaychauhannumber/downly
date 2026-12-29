@@ -14,7 +14,7 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
     <div className="flex flex-col sm:flex-row gap-5 items-center sm:items-start p-4 rounded-xl bg-slate-900/60 border border-white/10">
       {/* Thumbnail with overlay duration & platform */}
       <div className="relative w-full sm:w-48 aspect-video rounded-lg overflow-hidden bg-slate-950 shrink-0 shadow-md">
-        <img
+        <img width={320} height={180} decoding="async"
           src={metadata.thumbnail}
           alt={metadata.title}
           className="w-full h-full object-cover"
