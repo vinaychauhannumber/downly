@@ -1,3 +1,5 @@
+import { SEO_TOOLS } from './seo-data';
+
 export interface GuideData {
   slug: string;
   title: string;
@@ -7,7 +9,6 @@ export interface GuideData {
   category: 'Instagram' | 'YouTube' | 'Audio' | 'Tips';
   readTime: string;
   publishedDate: string;
-  keywords: string[];
   sections: {
     heading: string;
     content: string[];
@@ -24,368 +25,100 @@ export interface GuideData {
   relatedToolSlug: string;
 }
 
-export const GUIDES_DATA: Record<string, GuideData> = {
-  'how-to-download-instagram-reels': {
-    slug: 'how-to-download-instagram-reels',
-    title: 'How to Download Instagram Reels in HD (iPhone, Android & PC)',
-    metaDescription: 'Step-by-step tutorial on how to download Instagram Reels in 1080p HD with audio. Learn how to save Reels on iPhone, Android, Mac, and Windows PC.',
-    h1: 'How to Download Instagram Reels in HD with Audio',
-    summary: 'A complete, step-by-step guide to saving public Instagram Reels to your phone or computer in full 1080p quality without watermarks.',
-    category: 'Instagram',
-    readTime: '4 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to download instagram reels',
-      'save instagram reels to camera roll',
-      'download instagram reels with audio',
-      'instagram reel downloader guide',
-    ],
-    sections: [
-      {
-        heading: 'Why Save Instagram Reels for Offline Viewing?',
-        content: [
-          'Instagram Reels are one of the most engaging ways creators share creative tips, cooking recipes, fitness workouts, travel vlogs, and comedy sketches. However, because Instagram is an online-only platform, saving your favorite Reels offline lets you watch them without internet or preserve them before creators remove them.',
-          'Using a dedicated web tool like Downly allows you to download clean MP4 files directly to your device without downloading questionable third-party apps.',
-        ],
-      },
-      {
-        heading: 'Step-by-Step: Downloading on iPhone (iOS)',
-        content: [
-          'Saving Instagram Reels to an iPhone camera roll is straightforward when using Safari:',
-          '1. Open the Instagram app and find the Reel you want to save.',
-          '2. Tap the "Share" paper airplane icon and tap "Copy Link".',
-          '3. Open Safari and navigate to Downly (downlyfree.onrender.com/instagram-reel-downloader).',
-          '4. Paste the link and tap "Analyze".',
-          '5. Tap "Download File" and select "Download" in the Safari prompt.',
-          '6. Open the Files app or tap the Downloads arrow in Safari to save the video directly to your Photos library.',
-        ],
-        tips: [
-          'Tip: If you only want the trending sound, switch the format to MP3 Audio before downloading!',
-        ],
-      },
-      {
-        heading: 'Step-by-Step: Downloading on Android',
-        content: [
-          'Android users can download directly to their Downloads folder or Google Photos with Chrome:',
-          '1. In the Instagram app, tap the three dots on the bottom right of the Reel.',
-          '2. Tap "Link" or "Copy link".',
-          '3. Open Chrome, paste the link into Downly, and tap "Analyze".',
-          '4. Choose 1080p and tap "Download File". The video will automatically appear in your Gallery app under Downloads.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Copy Reel Link',
-        text: 'Tap the Share icon on any public Instagram Reel and select Copy Link.',
-      },
-      {
-        name: 'Paste into Downly',
-        text: 'Paste the URL into the Downly Instagram Downloader and click Analyze.',
-      },
-      {
-        name: 'Download & Save',
-        text: 'Select 1080p MP4 or MP3 audio and click Download to save the media file.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Can I download Reels from private accounts?',
-        answer: 'No. To protect creator privacy, Downly only downloads media from publicly accessible Instagram accounts.',
-      },
-      {
-        question: 'Does downloading an Instagram Reel notify the creator?',
-        answer: 'No. Instagram does not notify creators when someone downloads or views their public videos via browser tools.',
-      },
-    ],
-    relatedToolSlug: 'instagram-reel-downloader',
-  },
-
-  'how-to-download-youtube-videos-in-mp4': {
-    slug: 'how-to-download-youtube-videos-in-mp4',
-    title: 'How to Download YouTube Videos in MP4 Format (Fast & Free)',
-    metaDescription: 'Learn how to download YouTube videos in MP4 format with audio. Works on all devices with no software installation required.',
-    h1: 'How to Download YouTube Videos in MP4 Format',
-    summary: 'A complete tutorial explaining how to download YouTube videos in MP4 format with high-definition visuals and synchronized stereo sound.',
-    category: 'YouTube',
-    readTime: '3 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to download youtube videos in mp4',
-      'save youtube video as mp4',
-      'youtube to mp4 guide',
-      'download youtube video on pc',
-    ],
-    sections: [
-      {
-        heading: 'Why MP4 is the Optimal Video Format',
-        content: [
-          'MP4 (MPEG-4 Part 14) is universally recognized across every operating system, smartphone, smart TV, and video editing software. By combining H.264 video encoding with AAC stereo audio, MP4 provides high-definition clarity at efficient file sizes.',
-          'Downly ensures every MP4 file is properly structured with faststart atoms so you never experience playback stutter or black screen errors.',
-        ],
-      },
-      {
-        heading: 'How to Download YouTube MP4 Videos on PC / Mac',
-        content: [
-          '1. Open YouTube in your browser and locate the video you wish to save.',
-          '2. Copy the video URL from your browser address bar (e.g. https://www.youtube.com/watch?v=...).',
-          '3. Visit Downly’s YouTube MP4 Downloader.',
-          '4. Paste the URL into the input field and click "Analyze".',
-          '5. Choose your preferred quality (1080p, 720p, or 480p) and click "Download MP4".',
-          '6. The file will be saved in your Downloads folder ready for offline playback.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Copy Video URL',
-        text: 'Copy the YouTube video link from your browser or app.',
-      },
-      {
-        name: 'Choose MP4 Quality',
-        text: 'Paste into Downly and pick 1080p Full HD or 720p HD.',
-      },
-      {
-        name: 'Save to Device',
-        text: 'Click Download to transcode and save your universal MP4 video.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Will the downloaded MP4 have audio included?',
-        answer: 'Yes! Downly automatically muxes the high-definition video track with high-fidelity AAC stereo audio so your video plays with sound everywhere.',
-      },
-    ],
-    relatedToolSlug: 'youtube-mp4-downloader',
-  },
-
-  'how-to-download-youtube-videos-in-1080p': {
-    slug: 'how-to-download-youtube-videos-in-1080p',
-    title: 'How to Download YouTube Videos in 1080p Full HD (With Sound)',
-    metaDescription: 'Step-by-step guide on downloading 1080p Full HD YouTube videos with synchronized audio. Fix the "no audio on 1080p" issue permanently.',
-    h1: 'How to Download YouTube Videos in 1080p Full HD with Audio',
-    summary: 'Learn how to easily download true 1080p Full HD YouTube videos with combined, high-fidelity audio streams.',
-    category: 'YouTube',
-    readTime: '4 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to download youtube videos in 1080p',
-      'youtube 1080p download with audio',
-      'download 1080p 60fps youtube video',
-    ],
-    sections: [
-      {
-        heading: 'Why Many 1080p Downloaders Have No Sound',
-        content: [
-          'YouTube uses DASH (Dynamic Adaptive Streaming over HTTP) for all resolutions above 720p. This means the 1080p video stream is delivered separately from the audio stream.',
-          'Basic download sites simply grab the video stream and miss the audio track. Downly’s server architecture uses FFmpeg to merge both streams together into a complete 1080p MP4 file with crisp stereo sound.',
-        ],
-      },
-      {
-        heading: 'How to Download in 1080p on Downly',
-        content: [
-          '1. Copy any YouTube video URL that supports 1080p resolution.',
-          '2. Paste the link into Downly and click Analyze.',
-          '3. In the Quality Selector, choose "1080p (Full HD)".',
-          '4. Click Download. Downly will mux the video and audio in seconds and deliver your Full HD MP4 file.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Copy 1080p YouTube Link',
-        text: 'Copy the link of any 1080p YouTube video.',
-      },
-      {
-        name: 'Select 1080p Quality',
-        text: 'Paste in Downly and ensure 1080p Full HD is chosen.',
-      },
-      {
-        name: 'Download & Play',
-        text: 'Save the video file and play in QuickTime, VLC, or your favorite player.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Does 1080p support 60fps videos?',
-        answer: 'Yes! If the original YouTube video was uploaded in 60fps, Downly preserves the full 60fps framerate in the downloaded MP4.',
-      },
-    ],
-    relatedToolSlug: 'youtube-1080p-downloader',
-  },
-
-  'how-to-convert-youtube-videos-to-mp3': {
-    slug: 'how-to-convert-youtube-videos-to-mp3',
-    title: 'How to Convert YouTube Videos to 320kbps MP3 Audio',
-    metaDescription: 'Complete tutorial on converting YouTube videos to high-quality 320kbps MP3 audio files. Fast, free, and compatible with all music players.',
-    h1: 'How to Convert YouTube Videos to MP3 Audio',
-    summary: 'A simple guide to extracting audio tracks from YouTube videos and converting them into MP3 files at selectable target bitrates.',
-    category: 'Audio',
-    readTime: '3 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to convert youtube to mp3',
-      'extract audio from youtube video',
-      'youtube to 320kbps mp3 guide',
-      'youtube audio download tutorial',
-    ],
-    sections: [
-      {
-        heading: 'Why Convert YouTube to MP3?',
-        content: [
-          'Many great speeches, podcast episodes, music sets, and educational discussions are hosted on YouTube. Converting them to MP3 lets you listen on your commute, during workouts, or while traveling without burning mobile screen battery.',
-        ],
-      },
-      {
-        heading: 'Step-by-Step Conversion Guide',
-        content: [
-          '1. Copy the YouTube video link from your browser or the YouTube app.',
-          '2. Paste the link into Downly’s YouTube to MP3 Converter.',
-          '3. Under Format, select "MP3 Audio".',
-          '4. Choose your bitrate (320kbps for maximum quality, or 192kbps for smaller size).',
-          '5. Click Download to extract and download your audio file.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Paste YouTube URL',
-        text: 'Paste any public video link into Downly.',
-      },
-      {
-        name: 'Select MP3 & 320kbps',
-        text: 'Select MP3 Audio and choose 320kbps bitrate.',
-      },
-      {
-        name: 'Download MP3',
-        text: 'Click Download to receive your tagged MP3 track.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Which bitrate should I choose for music?',
-        answer: 'For music and high-fidelity sound, 320kbps is strongly recommended. For voice podcasts or lectures, 192kbps or 128kbps is more than adequate.',
-      },
-    ],
-    relatedToolSlug: 'youtube-mp3-downloader',
-  },
-
-  'how-to-download-youtube-shorts': {
-    slug: 'how-to-download-youtube-shorts',
-    title: 'How to Download YouTube Shorts in HD (Mobile & Desktop)',
-    metaDescription: 'Learn how to download vertical YouTube Shorts videos in 1080p MP4. Free, fast, and watermark-free guide for iPhone, Android, and PC.',
-    h1: 'How to Download YouTube Shorts in HD',
-    summary: 'A quick guide on how to save vertical YouTube Shorts to your camera roll or PC in full portrait 1080p HD.',
-    category: 'YouTube',
-    readTime: '3 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to download youtube shorts',
-      'save youtube shorts to camera roll',
-      'youtube shorts download on mobile',
-      'youtube shorts to mp4 guide',
-    ],
-    sections: [
-      {
-        heading: 'Downloading Shorts in Vertical 9:16 Format',
-        content: [
-          'YouTube Shorts are designed specifically for smartphones with a 9:16 aspect ratio. Downly captures the original high-resolution stream so your saved video looks sharp on full-screen displays.',
-        ],
-      },
-      {
-        heading: 'How to Copy & Download a Short',
-        content: [
-          '1. On YouTube mobile app, tap the "Share" icon on the Short and choose "Copy link".',
-          '2. On desktop, copy the URL from the browser address bar (e.g. youtube.com/shorts/...).',
-          '3. Open Downly, paste the Shorts link, and click Analyze.',
-          '4. Click Download to save the vertical MP4 video file.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Copy Shorts URL',
-        text: 'Tap Share on the YouTube Short and copy the link.',
-      },
-      {
-        name: 'Paste in Downly',
-        text: 'Paste into Downly and analyze the media stream.',
-      },
-      {
-        name: 'Download Vertical HD',
-        text: 'Save the 9:16 portrait MP4 video directly.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Does Downly work with shortened youtu.be links for Shorts?',
-        answer: 'Yes! Downly automatically resolves youtu.be, youtube.com/shorts, and standard YouTube URLs.',
-      },
-    ],
-    relatedToolSlug: 'youtube-shorts-downloader',
-  },
-
-  'how-to-download-instagram-videos-on-mobile': {
-    slug: 'how-to-download-instagram-videos-on-mobile',
-    title: 'How to Download Instagram Videos on Mobile (iPhone & Android)',
-    metaDescription: 'Easy mobile guide to downloading Instagram feed videos and Reels on iOS and Android. No apps required.',
-    h1: 'How to Download Instagram Videos on Mobile Devices',
-    summary: 'Learn the easiest way to save Instagram feed videos and reels directly to your iPhone or Android gallery using your mobile browser.',
-    category: 'Instagram',
-    readTime: '4 min read',
-    publishedDate: '2026-08-30',
-    keywords: [
-      'how to download instagram videos on mobile',
-      'download instagram videos on iphone',
-      'save instagram video android gallery',
-    ],
-    sections: [
-      {
-        heading: 'No App Store Installs Needed',
-        content: [
-          'Many mobile app store downloaders contain excessive ads, request unnecessary device permissions, or stop working after Instagram updates. Downly works directly through Safari and Chrome without installing anything on your phone.',
-        ],
-      },
-      {
-        heading: 'iOS Safari Download Steps',
-        content: [
-          '1. Copy the Instagram video link.',
-          '2. Open Safari and visit Downly.',
-          '3. Paste and analyze the link.',
-          '4. Tap Download, then tap the download icon in Safari’s URL bar to access the file.',
-          '5. Tap the Share icon and select "Save Video" to add it to your Photos app.',
-        ],
-      },
-      {
-        heading: 'Android Chrome Download Steps',
-        content: [
-          '1. Copy the Instagram video link.',
-          '2. Open Chrome and visit Downly.',
-          '3. Paste and tap Analyze.',
-          '4. Tap Download. The file will immediately download to your device and appear in your Photos or Files app.',
-        ],
-      },
-    ],
-    steps: [
-      {
-        name: 'Copy Video Link',
-        text: 'Copy the Instagram link from the app.',
-      },
-      {
-        name: 'Open Mobile Browser',
-        text: 'Open Safari or Chrome and navigate to Downly.',
-      },
-      {
-        name: 'Download to Gallery',
-        text: 'Tap Download and save the video directly to your photos.',
-      },
-    ],
-    faqs: [
-      {
-        question: 'Is it free to download Instagram videos on mobile?',
-        answer: 'Yes! Downly is 100% free with no hidden subscriptions or mobile app purchases.',
-      },
-    ],
-    relatedToolSlug: 'instagram-video-downloader',
-  },
+type Story = {
+  slug: string; title: string; category: GuideData['category']; tool: string;
+  summary: string; sections: [string,string][]; faq: [string,string];
 };
+
+const articles: Story[] = [
+  {
+    slug: 'how-to-download-instagram-reels', category: 'Instagram', tool: 'instagram-reel-downloader',
+    title: 'How to Download Instagram Reels on Your Phone',
+    summary: 'Copy a Reel link, check that you have the right video and save an MP4. Learn how a browser download differs from a saved post inside Instagram.',
+    sections: [
+      ['A bookmark or a local copy?', 'Saving a post in Instagram adds a reference to your collection. You still need access to the post. For a local copy of your own Reel, first check whether your original export is still on your phone. It may have more detail than the uploaded version.'],
+      ['Copy the link to one Reel', 'Open the Reel and use the share menu to copy its link. In the Reel downloader, paste the URL and select Continue. Check the thumbnail and duration before choosing MP4. A portrait frame usually has a larger height than width.'],
+      ['Keep the file', 'Choose Download and wait for Download File. Save the MP4 and open it from your browser’s download list. Play a few seconds near the end before removing any original footage.'],
+    ],
+    faq: ['Can I save a private Reel?', 'Downly only processes accessible public media. Ask the creator for an authorized copy if the original requires sign-in.'],
+  },
+  {
+    slug: 'how-to-download-instagram-videos-on-mobile', category: 'Instagram', tool: 'instagram-video-downloader',
+    title: 'Save Instagram Videos on iPhone and Android',
+    summary: 'Find an Instagram MP4 after a mobile download, move it from Files to Photos on iPhone and check the Downloads folder on Android before trying again.',
+    sections: [
+      ['Use a standalone browser', 'Copy the public post link with Share. If an in-app browser hides download controls, open Downly in Safari or Chrome, paste the URL and choose Continue. Select MP4 and Download, then Download File.'],
+      ['On iPhone', 'In Files, use Browse to check Downloads under iCloud Drive or On My iPhone. Your browser settings determine the location. Open the movie, tap Share and choose Save Video if the system offers it. Check Photos before deleting the file.'],
+      ['On Android', 'Open Downloads from the browser menu or use the Files app. Sort by most recent. If the clip plays there but is missing from your gallery, check the gallery’s device folders or move a copy into Movies.'],
+    ],
+    faq: ['Why is Save Video unavailable?', 'Verify the file is a complete MP4. An MP3 is audio only and belongs in a file or audio player.'],
+  },
+  {
+    slug: 'how-to-download-youtube-videos-in-mp4', category: 'YouTube', tool: 'youtube-mp4-downloader',
+    title: 'How to Download a YouTube Video as an MP4',
+    summary: 'Follow a public YouTube link from the share menu to a playable MP4. Check both sound and picture, then troubleshoot a silent clip or an audio-only file.',
+    sections: [
+      ['Start with one video', 'Copy the link using Share under the video. Paste it into the MP4 tool and select Continue. Check the title and running time. If a whole playlist opens, copy the individual video link instead.'],
+      ['Select a supported stream', 'Choose MP4 and inspect the dimensions. Larger versions may use separate audio and video streams. Leave the page open while those tracks are prepared. Once Download File appears, select it and wait for the browser to finish saving.'],
+      ['Check the saved file', 'Open the local MP4. Jump forward a few seconds to check for motion and sound. If only sound plays, try another player before downloading again. If the original has no sound, changing the output resolution cannot create it.'],
+    ],
+    faq: ['Can renaming MP3 to MP4 add the picture?', 'No. An MP3 has no video track. Go back to the source and choose a video format.'],
+  },
+  {
+    slug: 'how-to-download-youtube-videos-in-1080p', category: 'YouTube', tool: 'youtube-1080p-downloader',
+    title: 'Choosing 720p or 1080p for YouTube Downloads',
+    summary: 'Compare 720p and 1080p MP4 options for a YouTube video. Learn to read portrait and landscape dimensions and understand why Full HD can be missing.',
+    sections: [
+      ['Start with what you need to see', 'For small captions or code on a large screen, compare a 1920 × 1080 version with a 1280 × 720 version. For a talking head on a phone, the smaller file may be sufficient.'],
+      ['Check both dimensions', 'Paste the video URL and choose Continue. Under MP4, read the pixel dimensions rather than relying only on the resolution group. A 1080 × 1920 portrait video contains as many pixels as 1920 × 1080. A cropped movie may have a shorter second dimension.'],
+      ['If Full HD is unavailable', 'The platform may offer a high resolution for playback without making a compatible video and audio pair accessible. Pick a listed option or use your original export. Increasing playback size will not restore missing detail.'],
+    ],
+    faq: ['Is a 1080p file always twice as large?', 'No. Frame rate, duration, compression and audio bitrate all affect storage. Use the size estimate when available.'],
+  },
+  {
+    slug: 'how-to-convert-youtube-videos-to-mp3', category: 'Audio', tool: 'youtube-mp3-downloader',
+    title: 'How to Save YouTube Audio as an MP3 File',
+    summary: 'Choose an MP3 bitrate for your own YouTube recording. Estimate audio file size from duration and bitrate and check the result on a phone or computer.',
+    sections: [
+      ['Decide whether you need the picture', 'MP3 works for a voice memo or recorded talk. If the speaker refers to diagrams or subtitles, keep the MP4 instead. Check the original for missing audio before converting.'],
+      ['Calculate a storage budget', 'Multiply seconds by kilobits per second and divide by 8,000 to estimate decimal megabytes. A 20-minute talk at 128 kbps is about 19.2 MB. At 256 kbps the estimate doubles. A higher target cannot replace detail lost earlier.'],
+      ['Save and review', 'Copy the public recording link, paste it into the audio tool and select Continue. Choose MP3 and the target bitrate. Select Download, then Download File. Check the beginning and end of the recording in an audio player.'],
+    ],
+    faq: ['Will an MP3 preserve subtitles?', 'No. Keep a separate transcript or the video if the spoken words depend on on-screen text.'],
+  },
+  {
+    slug: 'how-to-download-youtube-shorts', category: 'YouTube', tool: 'youtube-shorts-downloader',
+    title: 'How to Download YouTube Shorts to Your Phone',
+    summary: 'Save a YouTube Short as a vertical MP4, check its orientation and locate it on your phone. Fix common mistakes when copying a link from the Shorts feed.',
+    sections: [
+      ['Copy before you swipe', 'Pause on the Short you own or can save. Tap Share on that clip and copy the link. A channel’s Shorts tab points to a list. The link to one clip usually contains /shorts/ followed by an identifier.'],
+      ['Check the preview', 'Paste the link into the Shorts tool and choose Continue. If the thumbnail is wrong, clear the field and copy the link again. Choose MP4 to keep the video. For a typical portrait clip the height exceeds the width.'],
+      ['Find the MP4', 'Choose Download and then Download File. Open the finished item from your browser. On iPhone use the Files share menu to save a compatible video to Photos. On Android check Downloads in the Files app.'],
+    ],
+    faq: ['Why do I see bars beside a Short?', 'A tall clip leaves empty space on a wide screen. Rotating the phone upright can help. A border already in the source will remain.'],
+  },
+  {
+    slug: 'why-video-downloads-fail', category: 'Tips', tool: 'video-downloader',
+    title: 'Why Video Downloads Fail and What to Check',
+    summary: 'Identify whether a video download stopped at the link check, file preparation or browser save step. Learn when to retry and when to ask for the original.',
+    sections: [
+      ['The link fails immediately', 'Open the original link without signing in. Confirm it leads to one public video and remove any copied caption. Photos, private posts, restricted videos and clips longer than one hour are outside the supported workflow.'],
+      ['The preview works but preparation stops', 'A successful preview only confirms that metadata was available. The media can become unavailable or processing can time out. Try one smaller listed format. If the platform limits requests, wait instead of repeatedly submitting the same URL.'],
+      ['The file was ready but is gone', 'Check your browser’s download list and available storage. Completed job links expire after 30 minutes. Create a fresh job if the link has expired. When reporting an error, give the platform, browser and failing step without posting private links.'],
+    ],
+    faq: ['Does clearing history renew a link?', 'No. It removes local history entries. The server manages temporary jobs separately.'],
+  },
+];
+
+export const GUIDES_DATA: Record<string, GuideData> = Object.fromEntries(
+  articles.map(({slug, title, summary, sections, category, faq, tool}) => [slug, {
+    slug, title, h1: title, summary, metaDescription: summary, category,
+    publishedDate: slug === 'why-video-downloads-fail' ? '2026-12-29' : '2026-08-30',
+    readTime: '1 min read', relatedToolSlug: tool,
+    sections: sections.map(([heading, text]) => ({ heading, content: [text] })),
+    steps: category === 'Tips' ? undefined : SEO_TOOLS[tool].steps.map(step => ({
+      name: step.title, text: step.description.replace('field above', 'downloader'),
+    })),
+    faqs: [{ question: faq[0], answer: faq[1] }],
+  }])
+);

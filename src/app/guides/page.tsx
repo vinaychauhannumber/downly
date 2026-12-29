@@ -1,29 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
-import { Metadata } from 'next';
+import { pageMeta } from '@/lib/site-config';
 import { GUIDES_DATA } from '@/lib/guides-data';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { StructuredData } from '@/components/StructuredData';
-import { BookOpen, Clock, ArrowRight, Sparkles } from 'lucide-react';
+import { Clock, ArrowRight, Sparkles } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: 'Video & Audio Download Guides & Tutorials | Downly',
-  description:
-    'Free step-by-step guides on downloading Instagram Reels, converting YouTube videos to MP3, downloading 1080p videos with audio, and saving Shorts on mobile.',
-  alternates: {
-    canonical: 'https://downlyfree.onrender.com/guides',
-  },
-  openGraph: {
-    title: 'Video & Audio Download Guides & Tutorials | Downly',
-    description:
-      'Free step-by-step guides on downloading Instagram Reels, converting YouTube videos to MP3, and saving YouTube Shorts.',
-    url: 'https://downlyfree.onrender.com/guides',
-    siteName: 'Downly',
-    type: 'website',
-  },
-};
+export const metadata = pageMeta('/guides', 'Instagram and YouTube Video Download Guides',
+  'Learn how to save Reels and Shorts on a phone or computer, choose between MP4 and MP3, compare video resolutions and troubleshoot common download errors.');
 
 export default function GuidesIndexPage() {
   const guides = Object.values(GUIDES_DATA);
@@ -37,7 +23,7 @@ export default function GuidesIndexPage() {
       <StructuredData
         appName="Downly Guides & Tutorials"
         appDescription="Step-by-step tutorials on video downloading and audio conversion."
-        appUrl="https://downlyfree.onrender.com/guides"
+        appUrl="/guides"
         breadcrumbs={breadcrumbs}
       />
 
@@ -98,7 +84,7 @@ export default function GuidesIndexPage() {
 
                 <div className="pt-6 border-t border-white/5 mt-6 flex items-center justify-between">
                   <span className="text-[11px] text-slate-500 font-mono">
-                    Updated {guide.publishedDate}
+                    Published {guide.publishedDate}
                   </span>
 
                   <Link

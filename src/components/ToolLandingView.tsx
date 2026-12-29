@@ -82,19 +82,18 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
   };
 
   const breadcrumbs = [
-    { name: 'Home', url: 'https://downlyfree.onrender.com' },
-    { name: tool.h1, url: `https://downlyfree.onrender.com/${tool.slug}` },
+    { name: tool.h1, url: `/${tool.slug}` },
   ];
 
   return (
     <div className="min-h-screen bg-[#08090d] text-slate-100 flex flex-col bg-grid-pattern selection:bg-cyan-500 selection:text-black">
       {/* Schema.org Structured Data */}
-      <StructuredData
+      <StructuredData application
         appName={`Downly – ${tool.h1}`}
         appDescription={tool.metaDescription}
-        appUrl={`https://downlyfree.onrender.com/${tool.slug}`}
+        appUrl={`/${tool.slug}`}
         breadcrumbs={breadcrumbs}
-        faqItems={tool.faqs}
+        faqItems={tool.faqs.slice(0, 1)}
       />
 
       <Header />
@@ -330,6 +329,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
                 >
                   <button
                     type="button"
+                    aria-expanded={isOpen}
                     onClick={() => toggleFaq(idx)}
                     className="w-full p-4 text-left flex items-center justify-between gap-4 font-semibold text-sm text-slate-200 hover:text-white"
                   >
@@ -340,11 +340,9 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
                       }`}
                     />
                   </button>
-                  {isOpen && (
-                    <div className="px-4 pb-4 text-xs text-slate-400 leading-relaxed border-t border-white/5 pt-3">
+                  <div hidden={!isOpen} className="px-4 pb-4 text-xs text-slate-400 leading-relaxed border-t border-white/5 pt-3">
                       {faq.answer}
-                    </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -360,11 +358,11 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
                   Related Downloader Tools
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Explore other high-performance media conversion tools
+                  Choose a platform or file format
                 </p>
               </div>
               <Link
-                href="/#platforms"
+                href="/#tools"
                 className="text-xs text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-semibold"
               >
                 <span>View All Tools</span>
@@ -419,10 +417,10 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
             </div>
 
             <Link
-              href="/guides"
+              href={tool.guide}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-cyan-400 hover:bg-cyan-300 transition-colors shrink-0"
             >
-              <span>Browse Guides</span>
+              <span>Read guide</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>

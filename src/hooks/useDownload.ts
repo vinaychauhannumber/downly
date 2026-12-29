@@ -7,7 +7,7 @@ import {
   JobProgress,
   DownloadHistoryItem,
 } from '@/lib/types';
-import confetti from 'canvas-confetti';
+import { track } from '@/lib/analytics';
 import { ApiResponseError, apiErrorMessage, readApiResponse } from '@/lib/api-response';
 
 const STORAGE_KEY = 'downly_download_history_v1';
@@ -87,6 +87,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
   const setSelectedFormat = useCallback((format: MediaFormatType) => {
     const available = metadata?.formats.filter(f => f.type === format);
     if (!available?.length) return;
+    track('format_selected', format);
     setSelectedFormatState(format);
     setSelectedQuality(available[0].quality);
   }, [metadata]);
@@ -167,12 +168,16 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         const first = meta.formats.find(f => f.type === preferredFormat && f.quality === preferredQuality)
           ?? meta.formats.find(f => f.type === preferredFormat) ?? meta.formats[0];
         if (!first) throw new Error('No supported formats found.');
+        track('platform_detected', meta.platform);
         setMetadata(meta);
         setSelectedFormatState(first.type);
         setSelectedQuality(first.quality);
       } catch (err: unknown) {
         const errorMsg = apiErrorMessage(err, 'Could not process this media URL.');
-        if (!controller.signal.aborted) setAnalyzeError(errorMsg);
+        if (!controller.signal.aborted) {
+          track('analysis_failed', 'link');
+          setAnalyzeError(errorMsg);
+        }
       } finally {
         if (!controller.signal.aborted) setAnalyzing(false);
       }
@@ -193,6 +198,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         if (!data.success) {
           if (res.status >= 500) throw new ApiResponseError(res.status, data.message || 'Temporary server error. Please try again.');
           setProcessing(false);
+          track('download_failed', selectedFormat);
           setProcessError(data.message || 'Error checking download status.');
           return;
         }
@@ -205,7 +211,8 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         if (job.status === 'completed') {
           setProcessing(false);
           setDownloadReady(true);
-          try { confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 }, colors: ['#06b6d4', '#6366f1', '#a855f7'] }); } catch { /* nonessential */ }
+          track('download_ready', selectedFormat);
+          void import('canvas-confetti').then(({default: confetti}) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 }, colors: ['#06b6d4', '#6366f1', '#a855f7'] })).catch(() => {});
           saveToHistory({
             id: currentJobId, url: meta.url, title: meta.title, thumbnail: meta.thumbnail, platform: meta.platform,
             format: selectedFormat, quality: selectedQuality, timestamp: Date.now(), fileName: job.fileName || 'media_download', fileSize: job.fileSize,
@@ -214,6 +221,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         }
         if (job.status === 'failed') {
           setProcessing(false);
+          track('download_failed', selectedFormat);
           setProcessError(job.error || 'Media processing failed.');
           return;
         }
@@ -222,6 +230,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         const nonRetryable = err instanceof ApiResponseError && err.status >= 400 && err.status < 500;
         if (nonRetryable || ++failures >= 5) {
           setProcessing(false);
+          track('download_failed', selectedFormat);
           setProcessError(apiErrorMessage(err, 'Unable to reach the download worker. Please try again.'));
           return;
         }
@@ -235,6 +244,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     }
     if (!signal.aborted) {
       setProcessing(false);
+      track('download_failed', selectedFormat);
       setProcessError('Processing timed out. Please try again.');
     }
   }, [saveToHistory, selectedFormat, selectedQuality]);
@@ -243,6 +253,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
   const startDownload = useCallback(async () => {
     if (!metadata || processing || !metadata.formats.some(f => f.type === selectedFormat && f.quality === selectedQuality)) return;
     const controller = newOperation();
+    track('download_click', selectedFormat);
     setProcessing(true);
     setProcessError(null);
     setDownloadReady(false);
@@ -282,6 +293,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       if (controller.signal.aborted) return;
       setProcessing(false);
       const msg = apiErrorMessage(err, 'Failed to start download.');
+      track('download_failed', selectedFormat);
       setProcessError(msg);
     }
   }, [metadata, processing, selectedFormat, selectedQuality, pollJobStatus, newOperation]);
@@ -308,7 +320,10 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     selectedFormat,
     setSelectedFormat,
     selectedQuality,
-    setSelectedQuality,
+    setSelectedQuality: (quality: string) => {
+      track('quality_selected', quality);
+      setSelectedQuality(quality);
+    },
     jobId,
     jobProgress,
     processing,

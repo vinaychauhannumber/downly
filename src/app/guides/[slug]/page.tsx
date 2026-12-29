@@ -1,3 +1,4 @@
+import { pageMeta } from '@/lib/site-config';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
 import Link from 'next/link';
@@ -13,7 +14,6 @@ import {
   Calendar,
   ArrowRight,
   Download,
-  CheckCircle2,
   HelpCircle,
   Sparkles,
 } from 'lucide-react';
@@ -21,6 +21,8 @@ import {
 interface GuidePageProps {
   params: Promise<{ slug: string }>;
 }
+
+export const dynamicParams = false;
 
 export async function generateStaticParams() {
   return Object.keys(GUIDES_DATA).map((slug) => ({
@@ -41,30 +43,7 @@ export async function generateMetadata({
     };
   }
 
-  const canonicalUrl = `https://downlyfree.onrender.com/guides/${guide.slug}`;
-
-  return {
-    title: `${guide.title} | Downly Guide`,
-    description: guide.metaDescription,
-    keywords: guide.keywords,
-    alternates: {
-      canonical: canonicalUrl,
-    },
-    openGraph: {
-      title: `${guide.title} | Downly Guide`,
-      description: guide.metaDescription,
-      url: canonicalUrl,
-      siteName: 'Downly',
-      type: 'article',
-      publishedTime: guide.publishedDate,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${guide.title} | Downly Guide`,
-      description: guide.metaDescription,
-      creator: '@downly',
-    },
-  };
+  return pageMeta('/guides/' + guide.slug, guide.title, guide.metaDescription, true);
 }
 
 export default async function GuideArticlePage({ params }: GuidePageProps) {
@@ -88,24 +67,10 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
       <StructuredData
         appName={`Downly – ${guide.h1}`}
         appDescription={guide.metaDescription}
-        appUrl={`https://downlyfree.onrender.com/guides/${guide.slug}`}
+        appUrl={`/guides/${guide.slug}`}
         breadcrumbs={breadcrumbs}
         faqItems={guide.faqs}
-        article={{
-          headline: guide.h1,
-          description: guide.metaDescription,
-          datePublished: guide.publishedDate,
-          url: `https://downlyfree.onrender.com/guides/${guide.slug}`,
-        }}
-        howTo={
-          guide.steps && guide.steps.length > 0
-            ? {
-                name: guide.h1,
-                description: guide.summary,
-                steps: guide.steps,
-              }
-            : undefined
-        }
+        article={{ headline: guide.h1, datePublished: guide.publishedDate }}
       />
 
       <Header />
@@ -129,7 +94,7 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
               <span className="text-slate-600">•</span>
               <div className="flex items-center gap-1 text-xs text-slate-400">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Updated {guide.publishedDate}</span>
+                <span>Published {guide.publishedDate}</span>
               </div>
             </div>
 
@@ -145,12 +110,12 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
             {relatedTool && (
               <div className="p-5 rounded-2xl bg-gradient-to-r from-cyan-950/40 via-slate-900 to-purple-950/40 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-6">
                 <div>
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-cyan-400" />
-                    <span>Try the Online {relatedTool.h1}</span>
-                  </h3>
+                    <span>Try the {relatedTool.h1}</span>
+                  </h2>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    Fast, secure, and completely free in your browser.
+                    Use a public link you have permission to download.
                   </p>
                 </div>
                 <Link

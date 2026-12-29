@@ -64,7 +64,7 @@ export function DownloadHistory({
               >
                 <div className="flex items-center gap-3 min-w-0 pr-2">
                   <div className="relative w-14 h-10 rounded-md overflow-hidden bg-slate-900 shrink-0">
-                    <img
+                    <img width={320} height={180} decoding="async" loading="lazy"
                       src={item.thumbnail}
                       alt={item.title}
                       className="w-full h-full object-cover"
