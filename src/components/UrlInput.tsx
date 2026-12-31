@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link as LinkIcon, Clipboard, X, ArrowRight, Loader2 } from 'lucide-react';
 import { detectPlatform } from '@/lib/utils';
 import { YouTubeIcon, InstagramIcon } from './icons';
@@ -25,6 +25,12 @@ export function UrlInput({
   const input = useRef<HTMLInputElement>(null);
   const [hint, setHint] = useState('');
   const Icon = platform === 'youtube' ? YouTubeIcon : platform === 'instagram' ? InstagramIcon : LinkIcon;
+
+  // A visitor can paste into the server-rendered field before React handles changes.
+  useEffect(() => {
+    const field = input.current;
+    if (field && field.value !== field.defaultValue) setUrl(field.value);
+  }, [setUrl]);
 
   async function paste() {
     try {
