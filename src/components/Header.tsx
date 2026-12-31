@@ -2,15 +2,15 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
-import { Download, Menu, X } from 'lucide-react';
+import { BookOpen, CircleHelp, Download, FilePenLine, Film, LayoutGrid, Menu, X } from 'lucide-react';
 import styles from './Header.module.css';
 
 const links = [
-  { href: '/#downloader', label: 'Video Downloader' },
-  { href: '/pdf-editor', label: 'PDF Editor' },
-  { href: '/#tools', label: 'Tools' },
-  { href: '/guides', label: 'Guides' },
-  { href: '/#faq', label: 'FAQ' },
+  { href: '/#downloader', label: 'Video Downloader', icon: Film },
+  { href: '/pdf-editor', label: 'PDF Editor', icon: FilePenLine },
+  { href: '/#tools', label: 'Tools', icon: LayoutGrid },
+  { href: '/guides', label: 'Guides', icon: BookOpen },
+  { href: '/#faq', label: 'FAQ', icon: CircleHelp },
 ];
 
 function subscribeToHash(update: () => void) {
@@ -36,14 +36,15 @@ export function Header() {
   const current = path === '/' ? '/' + (hash || '#downloader')
     : path.startsWith('/guides/') ? '/guides' : path;
 
-  const navigationLinks = links.map(({ href, label }) => (
+  const renderLinks = (mobile = false) => links.map(({ href, label, icon: Icon }) => (
     <a
       key={href}
       href={href}
       onClick={() => drawer.current?.close()}
       aria-current={href === current ? (hash && path === '/' ? 'location' : 'page') : undefined}
-      className="whitespace-nowrap py-3 transition-colors duration-200 hover:text-emerald-300 [&[aria-current]]:text-emerald-300 motion-reduce:transition-none sm:py-2"
+      className="max-sm:flex max-sm:items-center max-sm:gap-3 whitespace-nowrap py-3 transition-colors duration-200 hover:text-emerald-300 [&[aria-current]]:text-emerald-300 motion-reduce:transition-none sm:py-2"
     >
+      {mobile && <Icon aria-hidden="true" className="size-5 shrink-0" strokeWidth={1.8} />}
       {label}
     </a>
   ));
@@ -72,7 +73,7 @@ export function Header() {
           <Menu aria-hidden="true" />
         </button>
         <div className="hidden sm:flex sm:items-center sm:gap-4 md:gap-8">
-          {navigationLinks}
+          {renderLinks()}
         </div>
         <dialog
           ref={drawer}
@@ -97,7 +98,7 @@ export function Header() {
               <X aria-hidden="true" />
             </button>
           </div>
-          <div className="flex flex-col px-5 py-3">{navigationLinks}</div>
+          <div className="flex flex-col px-5 py-3">{renderLinks(true)}</div>
         </dialog>
       </nav>
     </header>
