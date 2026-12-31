@@ -42,9 +42,13 @@ function notifyHistoryChange() {
 }
 
 export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQuality = '1080p') {
-  const [url, setUrl] = useState('');
+  const [url, setUrlValue] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const setUrl = useCallback((value: string) => {
+    setUrlValue(value);
+    setAnalyzeError(null);
+  }, []);
   const [metadata, setMetadata] = useState<MediaMetadata | null>(null);
 
   const [selectedFormat, setSelectedFormatState] = useState<MediaFormatType>('mp4');
@@ -309,7 +313,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     setProcessing(false);
     setDownloadReady(false);
     setProcessError(null);
-  }, [stopActive]);
+  }, [stopActive, setUrl]);
 
   return {
     url,

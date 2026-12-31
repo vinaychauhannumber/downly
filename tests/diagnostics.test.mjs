@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyYtDlpError, recordMediaDiagnostic } from '../.test-build/media-diagnostics.js';
+import { extractorSignals, classifyYtDlpError, recordMediaDiagnostic } from '../.test-build/media-diagnostics.js';
 
 test('classifies extractor failures without emitting raw diagnostics', () => {
   const cases = [
@@ -33,4 +33,13 @@ test('ambiguous warnings and numbers do not prove upstream throttling', () => {
   for (const message of ['unavailable, private or rate-limited', 'format 429 missing', 'got 503 bytes']) {
     assert.equal(classifyYtDlpError(message), 'extractor_failure');
   }
+});
+
+test('diagnoses missing player transport without retrying restricted sources', () => {
+  const missing = '\nERROR: [youtube] Failed to extract any player response';
+  assert.equal(classifyYtDlpError('WARNING: connection reset' + missing), 'network_failure');
+  assert.equal(classifyYtDlpError('WARNING: HTTP Error 403 and timeout' + missing), 'extractor_failure');
+  assert.equal(classifyYtDlpError('ERROR: All player responses are invalid. Your IP is likely being blocked by Youtube'), 'provider_block');
+  assert.deepEqual(extractorSignals('WARNING: timeout https://example.test/?key=SECRET' + missing),
+    ['player_missing', 'network', 'youtube']);
 });
