@@ -122,7 +122,11 @@ export default function Workspace({ tool }: { tool: Tool }) {
     const { signal } = control;
     const timer = setTimeout(
       () => control.abort('Processing timed out. Try a smaller file.'),
-      office.includes(slug) ? 300000 : 120000,
+      slug === 'translate-pdf' || options.method === 'Browser AI'
+        ? 600000
+        : office.includes(slug)
+          ? 300000
+          : 120000,
     );
     const report = (s: string) => {
       if (!signal.aborted) status(s);
@@ -371,8 +375,10 @@ export default function Workspace({ tool }: { tool: Tool }) {
             {select('source', 'From', languages)}
             {select('target', 'To', languages)}
             <p>
-              Requires the browser Translator API and language packs. Your text
-              stays on this device.
+              English to Hindi, Spanish or French and Hindi to English download
+              a local model from Hugging Face on first use (up to 200 MB). Other
+              pairs require browser translation support. Text stays on this
+              device. Use OCR first for scanned pages.
             </p>
           </>
         );
@@ -405,8 +411,10 @@ export default function Workspace({ tool }: { tool: Tool }) {
             )}
             <p>
               Passage ranking, chapters and answers quote the original text.
-              Optional on-device AI requires a supported browser model. Verify
-              all results.
+              Browser AI downloads a model from Hugging Face on first use (up to
+              200 MB). Detailed English summaries include generated text and
+              source context. Other AI modes select original sentences. AI may
+              make mistakes. Verify the output against your PDF.
             </p>
           </>
         );

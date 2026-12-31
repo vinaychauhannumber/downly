@@ -443,6 +443,7 @@ async function html(input: Input) {
   };
 }
 async function translate(doc: PDFDocumentProxy, pages: Line[][], input: Input) {
+  const translated: string[] = [];
   const model = await localModel(input);
   const out = await PDFDocument.create();
   try {
@@ -458,6 +459,7 @@ async function translate(doc: PDFDocumentProxy, pages: Line[][], input: Input) {
         const text = await model.translate(l.cells.join(' '), {
           signal: input.signal,
         });
+        translated.push(text);
         const [x, y] = viewport.convertToViewportPoint(l.x, l.y),
           size = (l.size * c.width) / w;
         ctx.font = size + 'px sans-serif';
@@ -488,6 +490,7 @@ async function translate(doc: PDFDocumentProxy, pages: Line[][], input: Input) {
     }
     return {
       name: 'translated.pdf',
+      text: translated.join('\n'),
       file: new Blob([Uint8Array.from(await out.save())]),
       note: 'Image-based translation. Review text fit, especially on colored backgrounds.',
     };

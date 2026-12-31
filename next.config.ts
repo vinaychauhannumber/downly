@@ -60,6 +60,16 @@ const nextConfig: NextConfig = {
     ];
     return [
       {
+        source: '/pdfjs/ml/:path*',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co",
+          },
+        ],
+      },
+      {
         source: '/pdfjs/validation/:path*',
         headers: [
           { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },

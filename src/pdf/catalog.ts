@@ -232,7 +232,7 @@ const entries: [string, string, number, string, string][] = [
     'Translate PDF',
     6,
     'Translate page text with an on-device language model.',
-    'Choose source and target languages in a browser with local translation support.',
+    'Choose two languages, allow the language pack to load and review the translated text and PDF.',
   ],
   [
     'pdf-workflow',

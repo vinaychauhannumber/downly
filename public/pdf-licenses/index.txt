@@ -5,7 +5,7 @@ PDFium (BSD-style) and EmbedPDF PDFium bindings (MIT)
  /pdfjs/licenses/@embedpdf-pdfium.txt
 PDF.js (Apache 2.0) /pdf-licenses/PDFjs.txt
 pdf-lib (MIT) /pdfjs/licenses/pdf-lib.txt
-@pdf-lib/fontkit (MIT) https://github.com/Hopding/fontkit
+@pdf-lib/fontkit by Andrew Dillon, based on Fontkit by Devon Govett (MIT) /pdf-licenses/fontkit.txt https://github.com/Hopding/fontkit
 Tesseract.js and Tesseract.js Core (Apache 2.0)
  /pdfjs/licenses/tesseract.js.txt
  /pdfjs/licenses/tesseract.js-core.txt
@@ -29,6 +29,7 @@ parse5 /pdfjs/licenses/parse5.txt
 entities /pdfjs/licenses/entities.txt
 
 LibreOffice WASM via @matbee/libreoffice-converter 2.7.2 (MPL-2.0)
+/pdf-licenses/MPL-2.0.txt
 https://www.mozilla.org/en-US/MPL/2.0/
 Source and build instructions https://github.com/matbeedotcom/libreoffice-document-converter
 https://www.libreoffice.org/download/source/
@@ -43,3 +44,17 @@ GraalVM /pdfjs/validation/generated/licenses/oracle-graalvm/LICENSE.txt
 Source /pdfjs/validation/java/org/verapdf/cos/filters/COSFilterFlateDecode.java
 https://github.com/HelioCampus/typfolio/tree/main/packages/verapdf-wasm
 https://registry.npmjs.org/@typfolio/verapdf-wasm/-/verapdf-wasm-0.1.0.tgz
+
+Transformers.js 3.8.1, Apache-2.0 /pdfjs/ml/LICENSE.txt
+https://github.com/huggingface/transformers.js/tree/3.8.1
+ONNX Runtime Web, MIT /pdf-licenses/onnxruntime.txt
+https://github.com/microsoft/onnxruntime
+The browser retrieves quantized models directly from Hugging Face on demand.
+Original models under Apache-2.0, converted to ONNX by Xenova
+https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+https://huggingface.co/google/flan-t5-small
+https://huggingface.co/Helsinki-NLP/opus-mt-en-hi
+https://huggingface.co/Helsinki-NLP/opus-mt-hi-en
+https://huggingface.co/Helsinki-NLP/opus-mt-en-es
+https://huggingface.co/Helsinki-NLP/opus-mt-en-fr
+Exact conversion revisions and model names are in /pdfjs/ml/worker.mjs.

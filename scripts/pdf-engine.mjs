@@ -310,7 +310,7 @@ async function addText(pdf, p, a, x, y, fonts) {
           : 'latin-ext';
     if (!fonts.has(script)) {
       const data = await (
-        await fetch('/pdfjs/' + script + '.woff2')
+        await fetch('/pdfjs/' + script + '.ttf')
       ).arrayBuffer();
       fonts.set(script, await pdf.embedFont(data, { subset: true }));
     }

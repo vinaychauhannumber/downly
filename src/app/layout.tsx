@@ -1,4 +1,3 @@
-import { AdScript } from '@/components/AdScript';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
@@ -34,11 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta
-          name="google-adsense-account"
-          content="ca-pub-9656841908386656"
-        />
-        <AdScript/>
       </head>
       <body className="min-h-full flex flex-col bg-[#08090d] text-slate-100">
         {children}

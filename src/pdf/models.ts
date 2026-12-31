@@ -14,29 +14,103 @@ type API = {
   availability: (options: object) => Promise<string>;
   create: (options: object) => Promise<LocalModel>;
 };
-export async function localModel({
-  slug,
-  options: o,
-  signal,
-  progress,
-}: Input) {
+// Requests are sequential, so only one inference is in flight per document.
+async function loadWorker(
+  model: string,
+  { signal, progress, options }: Input,
+): Promise<LocalModel> {
+  signal.throwIfAborted();
+  const worker = new Worker('/pdfjs/ml/worker.mjs', { type: 'module' });
+  function destroy() {
+    signal.removeEventListener('abort', abort);
+    worker.terminate();
+  }
+  let fail: (reason: unknown) => void = () => {};
+  function abort() {
+    destroy();
+    fail(signal.reason);
+  }
+  signal.addEventListener('abort', abort, { once: true });
+  function request(message: object) {
+    signal.throwIfAborted();
+    return new Promise<string>((resolve, reject) => {
+      fail = reject;
+      worker.onerror = () =>
+        reject(
+          Error(
+            'Language worker failed. Check your connection and available memory.',
+          ),
+        );
+      worker.onmessage = ({ data }) => {
+        if (data.progress) progress(data.progress);
+        else if (data.error) reject(Error(data.error));
+        else resolve(data.value);
+      };
+      worker.postMessage(message);
+    });
+  }
+  try {
+    progress('Loading on-device model…');
+    await request({ model });
+  } catch (error) {
+    destroy();
+    throw error;
+  }
+  const cache = new Map<string, string>();
+  return {
+    destroy,
+    translate: async (text) => {
+      const parts = [];
+      for (const sentence of text.split(/(?<=[.!?।])\s+/u)) {
+        for (const chunk of sentence.match(/.{1,300}(?:\s|$)|.{1,300}/gu) ||
+          []) {
+          const key = chunk.replaceAll('\0', '').trim();
+          if (!key) continue;
+          if (!/\p{L}/u.test(key)) {
+            parts.push(key);
+            continue;
+          }
+          if (!cache.has(key)) cache.set(key, await request({ text: key }));
+          parts.push(cache.get(key)!);
+        }
+      }
+      return parts.join(' ');
+    },
+    summarize: (text) =>
+      request({
+        text,
+        count:
+          options.summary === 'Detailed summary'
+            ? 5
+            : options.summary === 'Key points'
+              ? 3
+              : 2,
+        limit: options.summary === 'Detailed summary' ? 144 : 64,
+      }),
+  };
+}
+export async function localModel(input: Input) {
+  const { slug, options: o, signal, progress } = input;
   const translation = slug === 'translate-pdf';
-  const name = translation ? 'Translator' : 'Summarizer';
+  if (translation) {
+    ensure(o.source !== o.target, 'Choose two different languages.');
+    const pair = o.source + '-' + o.target;
+    if (['en-hi', 'hi-en', 'en-es', 'en-fr'].includes(pair))
+      return loadWorker('opus-mt-' + pair, input);
+  } else {
+    return loadWorker(
+      o.source === 'hi' || o.summary !== 'Detailed summary'
+        ? 'paraphrase-multilingual-MiniLM-L12-v2'
+        : 'flan-t5-small',
+      input,
+    );
+  }
+  const name = 'Translator';
   const api = (window as unknown as Record<string, API>)[name];
   const message =
-    'The on-device ' +
-    name +
-    ' model is unavailable. Check your desktop browser, language selection, available storage and language pack settings.';
+    'This language pair requires a browser translation pack. Try English to Hindi, Spanish or French, or Hindi to English.';
   ensure(api, message);
-  const settings = translation
-    ? { sourceLanguage: o.source, targetLanguage: o.target }
-    : {
-        type: o.summary === 'Key points' ? 'key-points' : 'tldr',
-        length: o.summary === 'Detailed summary' ? 'long' : 'short',
-        format: 'plain-text',
-        expectedInputLanguages: [o.source],
-        outputLanguage: o.source,
-      };
+  const settings = { sourceLanguage: o.source, targetLanguage: o.target };
   progress('Checking local language model…');
   const state = await api.availability(settings);
   signal.throwIfAborted();
@@ -69,12 +143,43 @@ export async function summarizeWithModel(texts: string[], input: Input) {
     for (const [i, text] of texts.entries()) {
       if (!text.trim()) continue;
       input.progress('Summarizing page ' + (i + 1) + ' of ' + texts.length);
-      for (let n = 0; n < text.length; n += 3200) {
+      const bullets = input.options.summary === 'Key points';
+      const generative =
+        input.options.summary === 'Detailed summary' &&
+        input.options.source === 'en';
+      const chunks: string[] = [];
+      for (const sentence of text.trim().split(/(?<=[.!?।])\s+|\n/u)) {
+        for (const piece of sentence.match(/.{1,960}(?:\s|$)|.{1,960}/gu) ||
+          []) {
+          if (!piece.trim()) continue;
+          if (!chunks.length || chunks.at(-1)!.length + piece.length >= 960)
+            chunks.push(piece.trim());
+          else chunks[chunks.length - 1] += '\n' + piece.trim();
+        }
+      }
+      for (const chunk of chunks) {
         input.signal.throwIfAborted();
-        const part = await model.summarize(text.slice(n, n + 3200), {
-          signal: input.signal,
-        });
-        parts.push(part + ' [p. ' + (i + 1) + ']');
+        const part = await model.summarize(chunk, { signal: input.signal });
+        const reference = ' [p. ' + (i + 1) + ']';
+        if (generative) {
+          // Keep the source lead alongside generated prose for context and verification.
+          const lead = chunk.split('\n').find((s) => s.length >= 20);
+          parts.push(
+            'AI summary · ' +
+              part +
+              reference +
+              (lead && !part.includes(lead)
+                ? '\nSource · ' + lead + reference
+                : ''),
+          );
+        } else {
+          parts.push(
+            part
+              .split('\n')
+              .map((line) => (bullets ? '• ' : '') + line + reference)
+              .join('\n'),
+          );
+        }
       }
     }
     return parts.join('\n\n');

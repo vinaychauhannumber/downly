@@ -5,7 +5,6 @@ import { Header } from '@/components/Header';
 import { HomeDownloader } from '@/components/HomeDownloader';
 import { Footer } from '@/components/Footer';
 import { StructuredData } from '@/components/StructuredData';
-import { AdBanner } from '@/components/AdBanner';
 import { Plus } from 'lucide-react';
 
 const description = 'Download public Instagram Reels, YouTube Shorts and videos online. Paste a video link, choose MP4 or MP3 and save the file on your phone or computer.';
@@ -79,7 +78,6 @@ export default function HomePage() {
           <HomeDownloader />
         </section>
         <Popular />
-        <AdBanner slot="1000000001" format="horizontal" />
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-8 px-5 pb-16">
           <h2 className="mb-4 text-xl font-semibold tracking-tight">Common questions</h2>
           {homepageFaqs.map(({ question, answer, links }) => (
@@ -97,7 +95,6 @@ export default function HomePage() {
             </details>
           ))}
         </section>
-        <AdBanner slot="1000000002" format="horizontal" />
       </main>
       <Footer />
     </div>
