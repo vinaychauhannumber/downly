@@ -1,5 +1,6 @@
 // One disposable Web Worker per operation. Object indices refer to the untouched
 // source page. Reopen it for each output page so duplicates can differ.
+import 'regenerator-runtime/runtime.js';
 import { init } from '@embedpdf/pdfium';
 import * as P from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
@@ -309,7 +310,7 @@ async function addText(pdf, p, a, x, y, fonts) {
           : 'latin-ext';
     if (!fonts.has(script)) {
       const data = await (
-        await fetch('/pdfjs/' + script + '.woff2')
+        await fetch('/pdfjs/' + script + '.ttf')
       ).arrayBuffer();
       fonts.set(script, await pdf.embedFont(data, { subset: true }));
     }

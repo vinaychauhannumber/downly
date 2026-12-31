@@ -1,16 +1,19 @@
+import { origin, session } from './browser-target.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
 // Run against a production build with next start.
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
 try {
-  const page = await browser.newPage();
+  const page = await (
+    await session(browser, Number(process.env.TEST_WIDTH || 1280))
+  ).newPage();
   const scripts = Promise.withResolvers();
-  await page.route('**/_next/static/**/*.js', async route => {
+  await page.route('**/_next/static/**/*.js', async (route) => {
     await scripts.promise;
     await route.continue();
   });
-  await page.goto(process.env.TEST_ORIGIN || 'http://127.0.0.1:3000', {
+  await page.goto(origin, {
     waitUntil: 'domcontentloaded',
   });
   const input = page.getByPlaceholder('Paste video link');

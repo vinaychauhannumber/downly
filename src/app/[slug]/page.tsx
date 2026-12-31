@@ -1,3 +1,5 @@
+import { tools, bySlug } from '@/pdf/catalog';
+import { ToolPage as PDFPage, toolMeta } from '@/pdf/ToolPage';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SEO_TOOLS } from '@/lib/seo-data';
@@ -9,16 +11,25 @@ import { Footer } from '@/components/Footer';
 import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { StructuredData } from '@/components/StructuredData';
 
-interface PageProps { params: Promise<{ slug: string }> }
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return [...Object.keys(SEO_TOOLS), ...Object.keys(INFO)].map(slug => ({ slug }));
+  return [
+    ...tools.filter((t) => t.slug !== 'pdf-editor').map((t) => t.slug),
+    ...Object.keys(SEO_TOOLS),
+    ...Object.keys(INFO),
+  ].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  if (Object.hasOwn(INFO, slug)) return pageMeta('/' + slug, INFO[slug].title, INFO[slug].description);
+  const toolPage = bySlug(slug);
+  if (toolPage) return toolMeta(toolPage);
+  if (Object.hasOwn(INFO, slug))
+    return pageMeta('/' + slug, INFO[slug].title, INFO[slug].description);
   if (!Object.hasOwn(SEO_TOOLS, slug)) notFound();
   const tool = SEO_TOOLS[slug];
   return pageMeta('/' + slug, tool.title, tool.metaDescription);
@@ -26,13 +37,21 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function ToolPage({ params }: PageProps) {
   const { slug } = await params;
-  if (Object.hasOwn(SEO_TOOLS, slug)) return <ToolLandingView tool={SEO_TOOLS[slug]} />;
+  const toolPage = bySlug(slug);
+  if (toolPage) return <PDFPage tool={toolPage} />;
+  if (Object.hasOwn(SEO_TOOLS, slug))
+    return <ToolLandingView tool={SEO_TOOLS[slug]} />;
   if (!Object.hasOwn(INFO, slug)) notFound();
   const page = INFO[slug];
   const breadcrumbs = [{ name: page.label, url: '/' + slug }];
   return (
     <div className="min-h-screen bg-[#101112] font-[family-name:var(--font-geist-sans)] text-neutral-100">
-      <StructuredData appName={page.title} appDescription={page.description} appUrl={'/' + slug} breadcrumbs={breadcrumbs} />
+      <StructuredData
+        appName={page.title}
+        appDescription={page.description}
+        appUrl={'/' + slug}
+        breadcrumbs={breadcrumbs}
+      />
       <Header />
       <Breadcrumbs items={breadcrumbs} />
       <main className="mx-auto max-w-3xl px-5 py-16">
@@ -46,8 +65,16 @@ export default async function ToolPage({ params }: PageProps) {
         <div className="flex flex-wrap gap-5 text-emerald-300 underline">
           <Link href="/">Video downloader</Link>
           <Link href="/guides/why-video-downloads-fail">Troubleshooting</Link>
-          {['contact', 'copyright'].includes(slug) && <a href="https://github.com/vinaychauhannumber/downly/issues">GitHub Issues (public)</a>}
-          {slug === 'privacy' && <a href="https://policies.google.com/technologies/partner-sites">Google privacy information</a>}
+          {['contact', 'copyright'].includes(slug) && (
+            <a href="https://github.com/vinaychauhannumber/downly/issues">
+              GitHub Issues (public)
+            </a>
+          )}
+          {slug === 'privacy' && (
+            <a href="https://policies.google.com/technologies/partner-sites">
+              Google privacy information
+            </a>
+          )}
         </div>
       </main>
       <Footer />

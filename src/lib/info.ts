@@ -23,7 +23,7 @@ export const INFO: Record<string, {label: string; title: string; description: st
       ['Submitted links', 'Your browser sends the URL to the service for analysis and file preparation. The worker requests media from the source platform. Hosting and network providers may process IP addresses, request metadata and diagnostic logs. Never submit confidential links.'],
       ['History on this device', 'Downly keeps up to 15 recent completed jobs in browser local storage, including source links, titles, thumbnails, formats and filenames. Select Clear History or clear site data to remove them. This does not delete files you saved or erase server logs.'],
       ['Temporary files', 'A completed job link expires after 30 minutes. Cleanup runs separately. Anyone with a working file link may be able to retrieve the file before expiry. Keep that link private.'],
-      ['Third parties', 'Loading previews may contact the source image host. Downly includes Google AdSense, which can use cookies or device identifiers. Optional analytics events describe format choices and processing outcomes. They exclude pasted links and titles. Use browser controls to manage stored data.'],
+      ['Third parties', 'Loading previews may contact the source image host. Downly is non-commercial and does not serve ads. PDF tools run locally. Language models can download from Hugging Face and URL import contacts Wikipedia. Those services see your network request, not your uploaded PDF. Optional analytics events describe format choices and processing outcomes. They exclude pasted links and titles. Use browser controls to manage stored data.'],
     ],
   },
   terms: {

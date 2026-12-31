@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsc --target es2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --outDir .test-build src/lib/media-worker.ts src/lib/validators.ts src/lib/api-response.ts && node --test tests/*.test.mjs",
     "postinstall": "node scripts/pdf-assets.mjs",
-    "test:pdf-browser": "node tests/pdf-browser.mjs"
+    "test:pdf-browser": "node tests/pdf-browser.mjs",
+    "test:pdf-platform": "node tests/pdf-platform.mjs"
   },
   "dependencies": {
     "@distube/ytdl-core": "^4.16.12",
@@ -19,22 +20,30 @@
     "@fontsource/caveat": "^6.0.2",
     "@fontsource/dancing-script": "^6.0.2",
     "@fontsource/noto-sans": "^6.0.2",
+    "@matbee/libreoffice-converter": "2.7.2",
+    "@neslinesli93/qpdf-wasm": "0.3.1",
     "@pdf-lib/fontkit": "^1.1.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/hin": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
     "@types/fluent-ffmpeg": "^2.1.28",
+    "@typfolio/verapdf-wasm": "0.1.0",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "docx": "9.23.0",
+    "fflate": "0.8.4",
     "fluent-ffmpeg": "^2.1.3",
     "framer-motion": "^13.1.1",
     "lucide-react": "^1.37.0",
     "next": "16.5.3",
+    "parse5": "8.1.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
+    "pptxgenjs": "4.0.0",
     "react": "19.2.8",
     "react-dom": "19.2.8",
+    "regenerator-runtime": "0.14.1",
     "tailwind-merge": "^3.6.0",
     "tesseract.js": "^7.0.0",
     "zod": "^4.5.4"
@@ -50,9 +59,15 @@
     "eslint-config-next": "16.5.3",
     "playwright": "^1.66.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wawoff2": "2.0.1"
   },
   "engines": {
     "node": ">=20.9.0"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.4.0"
+    }
   }
 }

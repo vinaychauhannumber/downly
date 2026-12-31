@@ -1,0 +1,106 @@
+.panel {
+  color: #e4e4e7;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.panel :is(button, .button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  color: #e4e4e7;
+  border-radius: 0.65rem;
+  background: #252a2e;
+  padding: 0.6rem 0.9rem;
+  font-weight: 500;
+  transition: background 0.18s;
+}
+.panel button:hover {
+  background: #323a3e;
+}
+.panel :is(button, .button).primary {
+  background: #5de2b5;
+  color: #08271e;
+  font-weight: 650;
+  padding: 0.8rem 1.5rem;
+}
+.panel .primary:hover {
+  background: #8af3d0;
+}
+.panel :disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.panel :is(label, legend) {
+  display: block;
+  font-size: 0.85rem;
+  color: #c8cdd3;
+}
+.panel :is(input, select, textarea) {
+  margin-top: 0.4rem;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #0e1011;
+  border: 1px solid #393f42;
+  color: white;
+  border-radius: 0.55rem;
+  padding: 0.65rem;
+}
+.panel :is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid #5de2b5;
+  outline-offset: 2px;
+}
+.panel :is(fieldset, section) {
+  min-width: 0;
+  margin: 1rem 0;
+  background: #16191c;
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+  border-radius: 1rem;
+  border: 1px solid #2a2d31;
+}
+.panel fieldset {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
+.panel .row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.panel .row button {
+  font-size: 0.85rem;
+  padding: 0.45rem 0.7rem;
+}
+.panel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  max-height: 26rem;
+  overflow: auto;
+}
+.panel img {
+  max-width: 100%;
+}
+.panel .drop {
+  border: 1px dashed #5de2b57a;
+  background: #121b1b;
+  text-align: center;
+  padding: 2.5rem 0.8rem;
+}
+.panel .drop:hover {
+  border-color: #5de2b5;
+}
+.panel .drop label {
+  color: #5de2b5;
+  cursor: pointer;
+  padding: 0.75rem;
+}
+.panel progress {
+  accent-color: #5de2b5;
+  width: min(100%, 24rem);
+}

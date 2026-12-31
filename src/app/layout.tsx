@@ -33,15 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <meta
-          name="google-adsense-account"
-          content="ca-pub-9656841908386656"
-        />
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9656841908386656"
-          crossOrigin="anonymous"
-        />
       </head>
       <body className="min-h-full flex flex-col bg-[#08090d] text-slate-100">
         {children}
