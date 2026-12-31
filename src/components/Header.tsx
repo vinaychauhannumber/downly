@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 
+const toolButton = 'whitespace-nowrap rounded-lg bg-emerald-300 px-3 py-2 font-semibold text-[#10231d] hover:bg-emerald-200';
+
 export function Header() {
   return (
     <header className="border-b border-white/10 bg-[#101112]">
@@ -10,13 +12,13 @@ export function Header() {
           Downly
         </Link>
         {/* Use full navigations so the editor's script policy stays on its own page. */}
-        <div className="order-last flex w-full items-center justify-center gap-6 sm:order-none sm:w-auto sm:gap-4 md:gap-8">
+        <div className="order-last flex w-full items-center justify-center gap-3 sm:order-none sm:w-auto sm:gap-4 md:gap-8">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="rounded-lg bg-emerald-300 px-3 py-2 font-semibold text-[#10231d] hover:bg-emerald-200" href="/#downloader">
+          <a className={toolButton} href="/#downloader">
             Video Downloader
           </a>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="whitespace-nowrap py-2 text-emerald-300 hover:text-white" href="/pdf-editor">PDF Editor</a>
+          <a className={toolButton} href="/pdf-editor">PDF Editor</a>
         </div>
         <Link prefetch={false} className="hover:text-white" href="/#tools">Tools</Link>
         <Link prefetch={false} className="hover:text-white" href="/guides">Guides</Link>
