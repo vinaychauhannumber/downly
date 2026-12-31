@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+
+// Run against a production build with next start.
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
+try {
+  const page = await browser.newPage();
+  const scripts = Promise.withResolvers();
+  await page.route('**/_next/static/**/*.js', async route => {
+    await scripts.promise;
+    await route.continue();
+  });
+  await page.goto(process.env.TEST_ORIGIN || 'http://127.0.0.1:3000', {
+    waitUntil: 'domcontentloaded',
+  });
+  const input = page.getByPlaceholder('Paste video link');
+  await input.fill('invalid-link');
+  scripts.resolve();
+  await page.locator('#downloader button[type=submit]:enabled').click();
+  await page.locator('#downloader [role=alert]').waitFor();
+  await page.getByLabel('Clear link').click();
+  assert.equal(await input.inputValue(), '');
+  console.log('Early paste, validation and clear passed');
+} finally {
+  await browser.close();
+}
