@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AnalyzeRequestSchema } from '@/lib/validators';
 import { checkRateLimit, isSafeUrl, requestRateKey } from '@/lib/security';
-import { MediaBusyError } from '@/lib/media-engine';
+import { MediaBusyError, SourceError } from '@/lib/media-engine';
 import { getProviderForUrl } from '@/lib/providers';
 
 export async function POST(req: NextRequest) {
@@ -73,6 +73,14 @@ export async function POST(req: NextRequest) {
       data: metadata,
     });
   } catch (error: unknown) {
+    if (error instanceof SourceError) {
+      const status = error.category === 'timeout' ? 504 :
+        error.category === 'rate_limit' ? 503 :
+        ['access_denied', 'source_restricted'].includes(error.category) ? 422 : 502;
+      return NextResponse.json({ error: error.category, message: error.message }, {
+        status, headers: error.retryAfter ? { 'Retry-After': String(error.retryAfter) } : {},
+      });
+    }
     if (error instanceof MediaBusyError) {
       return NextResponse.json({ error: 'Analyzer Busy', message: error.message }, { status: 503, headers: { 'Retry-After': '10' } });
     }
