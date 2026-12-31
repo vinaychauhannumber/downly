@@ -70,6 +70,13 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The isolated PDF/A route also starts the PDF.js module worker.
+        source: '/pdfjs/build/pdf.worker.min.mjs',
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+        ],
+      },
+      {
         source: '/pdfjs/validation/:path*',
         headers: [
           { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },

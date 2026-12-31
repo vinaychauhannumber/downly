@@ -1,4 +1,5 @@
 'use client';
+import { useHydrated } from '@/pdf/useHydrated';
 import { processPDF, recognize } from './local';
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -61,6 +62,7 @@ export default function Editor({
   title?: string;
   description?: string;
 }) {
+  const hydrated = useHydrated();
   const [sources, setSources] = useState<Source[]>([]),
     [pages, set] = useState<Page[]>([]),
     [current, focus] = useState(0),
@@ -635,7 +637,11 @@ export default function Editor({
               strokeWidth={1.4}
               className="mx-auto mb-6 text-emerald-300"
             />
-            <button className="primary" onClick={() => pdf.current?.click()}>
+            <button
+              className="primary"
+              disabled={!hydrated}
+              onClick={() => pdf.current?.click()}
+            >
               Upload PDF File
             </button>
             <p className="mt-4 text-slate-300">or drop your PDF here</p>

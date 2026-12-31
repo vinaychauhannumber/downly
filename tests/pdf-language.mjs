@@ -1,3 +1,4 @@
+import { origin, session } from './browser-target.mjs';
 import 'regenerator-runtime/runtime.js';
 import { chromium } from 'playwright';
 import { PDFDocument } from 'pdf-lib';
@@ -5,11 +6,10 @@ import fontkit from '@pdf-lib/fontkit';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
-const origin = process.env.TEST_ORIGIN || 'http://127.0.0.1:3000';
 const b = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
 const failures = [];
 try {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 840 } });
+  const ctx = await session(b);
   for (const [target, expected] of [
     ['hindi-summary', /सोमवार|स्कूल|मंगलवार/],
     ['detailed', /AI summary · .+\[p\. 1\]/],
@@ -22,10 +22,18 @@ try {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(target))
       continue;
     const p = await ctx.newPage();
-    const external = [];
+    const external = new Map();
     p.on('request', (r) => {
       if (r.url().startsWith('https:') && !r.url().startsWith(origin + '/'))
-        external.push([r.method(), new URL(r.url()).hostname]);
+        external.set(r, [r.method(), new URL(r.url()).hostname]);
+    });
+    p.on('requestfailed', (r) => {
+      // Vercel injects feedback on previews. Only exclude its blocked script.
+      if (
+        r.url() === 'https://vercel.live/_next-live/feedback/feedback.js' &&
+        r.failure()?.errorText === 'csp'
+      )
+        external.delete(r);
     });
     p.on('console', (m) => {
       if (m.type() === 'error' || m.text().includes('initialization failed'))
@@ -108,7 +116,7 @@ try {
       if (ai) assert.equal(bytes.toString().trim(), text.trim());
       else assert.equal((await PDFDocument.load(bytes)).getPageCount(), 1);
       assert.ok(
-        external.every(
+        [...external.values()].every(
           ([method, host]) =>
             method === 'GET' && /(^|\.)(hf\.co|huggingface\.co)$/.test(host),
         ),

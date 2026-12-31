@@ -1,3 +1,4 @@
+import { origin, session } from './browser-target.mjs';
 import { chromium } from 'playwright';
 import { PDFDocument, degrees } from 'pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -7,16 +8,14 @@ const browser = await chromium.launch({
   channel: process.env.CHROME_CHANNEL,
   headless: true,
 });
-const origin = 'http://127.0.0.1:' + (process.env.PORT || 3000);
 const uploads = [];
 const errors = [];
 browser.on('disconnected', () => {});
-async function open(doc, width) {
-  const p = await browser.newPage({
-    viewport: { width, height: 860 },
-    acceptDownloads: true,
-  });
-  p.setDefaultTimeout(20000);
+const contexts = new Map();
+async function open(doc, width, route = 'pdf-editor') {
+  if (!contexts.has(width)) contexts.set(width, await session(browser, width));
+  const p = await contexts.get(width).newPage();
+  p.setDefaultTimeout(45000);
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => {
     if (m.type() === 'error') console.log(m.text().slice(0, 140));
@@ -25,17 +24,28 @@ async function open(doc, width) {
     if (r.method() !== 'GET' || r.url().includes('/api/pdf'))
       uploads.push(r.url().slice(0, 100));
   });
-  await p.goto(origin + '/pdf-editor');
-  const wait = p.waitForEvent('filechooser');
-  await p.getByText('Upload PDF File').click();
-  await (
-    await wait
-  ).setFiles({
-    name: 'invoice.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from(await doc.save()),
-  });
-  await p.locator('.pdf-editor [role=alert]').evaluateAll(() => {});
+  await p.goto(origin + '/' + route);
+  if (route !== 'pdf-editor') {
+    await p
+      .locator('main input[type=file]')
+      .first()
+      .setInputFiles({
+        name: 'invoice.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from(await doc.save()),
+      });
+  } else {
+    await p.locator('.pdf-editor button.primary:enabled').first().waitFor();
+    const wait = p.waitForEvent('filechooser');
+    await p.getByText('Upload PDF File').click();
+    await (
+      await wait
+    ).setFiles({
+      name: 'invoice.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(await doc.save()),
+    });
+  }
   await p
     .getByRole('button', { name: 'Apply Changes' })
     .or(p.locator('.pdf-editor [role=alert]'))
@@ -85,7 +95,9 @@ async function extract(bytes) {
   return lines;
 }
 try {
-  for (const width of [1280, 390]) {
+  for (const width of process.env.TEST_WIDTH
+    ? [Number(process.env.TEST_WIDTH)]
+    : [1280, 390]) {
     const doc = await PDFDocument.create(),
       page = doc.addPage([595, 842]);
     page.drawRectangle({
@@ -106,19 +118,23 @@ try {
     await p.getByLabel('Undo', { exact: true }).click();
     await p.getByLabel('Redo', { exact: true }).click();
     assert.equal(await text.inputValue(), 'Invoice 987');
-    await p.getByRole('button', { name: 'Forms', exact: true }).click();
-    await p
+    const editedText = await extract(await download(p));
+    assert.match(editedText[0], /Invoice 987/);
+    assert.doesNotMatch(editedText[0], /Invoice 123/);
+    await p.close();
+    const formPage = await open(doc, width, 'pdf-forms');
+    await formPage
       .locator('.pages .sheet')
       .first()
       .click({ position: { x: 84, y: 205 } });
-    await p.getByLabel('Field name').fill('Customer');
-    await p.getByLabel('Value', { exact: true }).fill('Taylor');
-    await p.getByLabel('Character limit').fill('20');
-    await p.getByLabel('Required').check();
-    const out = await download(p),
+    await formPage.getByLabel('Field name').fill('Customer');
+    await formPage.getByLabel('Value', { exact: true }).fill('Taylor');
+    await formPage.getByLabel('Character limit').fill('20');
+    await formPage.getByLabel('Required').check();
+    const out = await download(formPage),
       [result] = await extract(out);
-    assert.match(result, /Invoice 987/);
-    assert.doesNotMatch(result, /123/);
+    assert.match(result, /Invoice 123/);
+
     assert.match(result, /Total 456/);
     const field = (await PDFDocument.load(out))
       .getForm()
@@ -126,7 +142,7 @@ try {
     assert.equal(field.getText(), 'Taylor');
     assert.equal(field.getMaxLength(), 20);
     assert(field.isRequired());
-    await p.close();
+    await formPage.close();
     console.log('Text and forms passed at', width);
   }
   const rotated = await PDFDocument.create(),
@@ -134,7 +150,7 @@ try {
   rp.setRotation(degrees(90));
   rp.setCropBox(10, 15, 560, 810);
   rp.drawText('Old entry', { x: 55, y: 720, size: 15 });
-  const rot = await open(rotated, 1000);
+  const rot = await open(rotated, Number(process.env.TEST_WIDTH || 1000));
   await rot.locator('.pages .object').first().click();
   await rot.locator('.pages textarea').first().fill('New entry');
   const edited = await download(rot);
@@ -143,16 +159,21 @@ try {
     (await PDFDocument.load(edited)).getPage(0).getRotation().angle,
     90,
   );
-  await rot.getByText('Redact', { exact: true }).click();
-  await rot
+  await rot.close();
+  const redaction = await open(
+    rotated,
+    Number(process.env.TEST_WIDTH || 1000),
+    'redact-pdf',
+  );
+  await redaction
     .locator('.pages .sheet')
     .first()
     .click({ position: { x: 250, y: 120 } });
-  rot.once('dialog', (dialog) => dialog.accept());
-  const safe = await download(rot);
+  redaction.once('dialog', (dialog) => dialog.accept());
+  const safe = await download(redaction);
   assert.equal((await extract(safe))[0], '');
   console.log('Rotated crop and image-only redaction passed');
-  await rot.close();
+  await redaction.close();
   for (const [language, sample, pattern] of [
     ['eng', 'Invoice 123', /Invoice/],
     ['hin', 'भारत एक देश है', /भारत/],
@@ -178,7 +199,11 @@ try {
       scan
         .addPage([600, 350])
         .drawImage(img, { x: 0, y: 0, width: 600, height: 350 });
-    const p = await open(scan, 1100);
+    const p = await open(
+      scan,
+      Number(process.env.TEST_WIDTH || 1100),
+      'ocr-pdf',
+    );
     await p.getByLabel('OCR language').selectOption(language);
     await p.getByText('OCR scans (2)').click();
     await p

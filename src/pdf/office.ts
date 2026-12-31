@@ -66,18 +66,37 @@ export async function convert({
       data.slice(0, 8).join() === '208,207,17,224,161,177,26,225',
       'Expected a legacy Office document.',
     );
-  const { createWasmPaths } = await import(
-    '@matbee/libreoffice-converter/browser'
-  );
+  const { createWasmPaths } =
+    await import('@matbee/libreoffice-converter/browser');
   const root = location.origin + '/pdfjs/office/';
   const urls: string[] = [];
   async function asset(name: string, type: string) {
-    progress('Loading local Office engine · ' + name);
-    const r = await fetch(root + name + '.bin', { signal });
-    ensure(r.ok && r.body, 'Office assets unavailable.');
-    const buf = await new Response(
-      r.body.pipeThrough(new DecompressionStream('gzip')),
-    ).arrayBuffer();
+    // Reuse the compressed runtime between Office tools. Never cache documents.
+    const path = root + name + '.bin?v=2.7.2';
+    let buf: ArrayBuffer;
+    for (let attempt = 0; ; attempt++) {
+      signal.throwIfAborted();
+      progress(
+        (attempt ? 'Retrying' : 'Loading') + ' local Office engine · ' + name,
+      );
+      try {
+        const r = await fetch(path, {
+          signal,
+          cache: attempt ? 'reload' : 'force-cache',
+        });
+        ensure(r.ok && r.body, 'Office assets unavailable.');
+        buf = await new Response(
+          r.body.pipeThrough(new DecompressionStream('gzip')),
+        ).arrayBuffer();
+        break;
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!(error instanceof TypeError) || attempt > 0)
+          throw Error(
+            'Office download failed. Check your connection and retry.',
+          );
+      }
+    }
     signal.throwIfAborted();
     const url = URL.createObjectURL(new Blob([buf], { type }));
     urls.push(url);

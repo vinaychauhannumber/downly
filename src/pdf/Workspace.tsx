@@ -1,6 +1,7 @@
 /* Local blob and data previews must never go through an image optimization server. */
 /* eslint-disable @next/next/no-img-element */
 'use client';
+import { useHydrated } from './useHydrated';
 import { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Camera, GripVertical } from 'lucide-react';
 import { bySlug, type Tool } from './catalog';
@@ -86,6 +87,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
       'protect-pdf',
     ]),
     [saved, recipes] = useState<Record<string, Recipe>>({});
+  const hydrated = useHydrated();
   const pick = useRef<HTMLInputElement>(null),
     job = useRef<AbortController | null>(null),
     drag = useRef(-1),
@@ -529,6 +531,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
             />
             <button
               className={css.primary}
+              disabled={!hydrated}
               onClick={() => pick.current?.click()}
             >
               {multi && files.length ? 'Add files' : 'Select File'}
@@ -539,6 +542,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
                 <input
                   type="file"
                   style={{ display: 'none' }}
+                  disabled={!hydrated}
                   capture="environment"
                   accept="image/*"
                   onChange={(e) => add(Array.from(e.target.files || []))}

@@ -1,3 +1,4 @@
+import { origin, session } from './browser-target.mjs';
 import { chromium } from 'playwright';
 import { PDFDocument } from 'pdf-lib';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -26,7 +27,6 @@ for (const label of ['alpha', 'beta']) {
     bytes.subarray(0, bytes.lastIndexOf('\nxref')),
   );
 }
-const origin = 'http://127.0.0.1:' + (process.env.PORT || 3000);
 const b = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
 const tests = process.argv.slice(2);
 const routes = tests.length
@@ -46,16 +46,31 @@ const cases = {
   'powerpoint-to-pdf': ['pdf-to-powerpoint.pptx'],
   'excel-to-pdf': ['pdf-to-excel.xlsx'],
 };
+const ctx = await session(b);
 let failed = 0;
 try {
   for (const route of routes) {
-    const p = await b.newPage({ viewport: { width: 390, height: 840 } });
+    const p = await ctx.newPage();
     const errors = [];
+    const workerFailures = [];
+    p.on('requestfailed', (r) => {
+      if (
+        new URL(r.url()).pathname === '/pdfjs/build/pdf.worker.min.mjs' &&
+        r.failure()?.errorText === 'net::ERR_BLOCKED_BY_RESPONSE'
+      )
+        workerFailures.push(route);
+      if (r.failure()?.errorText !== 'csp')
+        console.warn(
+          'Network failure',
+          new URL(r.url()).pathname.slice(0, 70),
+          r.failure()?.errorText,
+        );
+    });
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 180)));
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(0, 180));
     });
-    p.setDefaultTimeout(12000);
+    p.setDefaultTimeout(45000);
     try {
       await p.goto(origin + '/' + route);
       const main = p.locator('main');
@@ -121,7 +136,7 @@ try {
       await download
         .or(main.getByRole('alert'))
         .first()
-        .waitFor({ timeout: 90000 });
+        .waitFor({ timeout: 320000 });
       if (await main.getByRole('alert').count())
         throw Error(await main.getByRole('alert').innerText());
       const wait = p.waitForEvent('download');
@@ -180,6 +195,11 @@ try {
         assert.match(bytes.toString(), /\[p\. 1\]/);
         assert.match(bytes.toString(), /Invoice|Delivery|Gross amount|Monday/);
       } else assert.match(bytes.toString(), /Invoice/);
+      assert.deepEqual(
+        workerFailures,
+        [],
+        'PDF.js worker blocked by embedder policy',
+      );
       console.log('PASS', route, bytes.length, errors.slice(0, 2));
     } catch (e) {
       console.log(

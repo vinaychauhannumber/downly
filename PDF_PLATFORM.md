@@ -75,3 +75,25 @@ These results cover the listed synthetic samples on a local production build in 
 | Summarize /summarize-pdf | Limited | Ranking, MiniLM or FLAN | English and Hindi downloads with page references | Optional model download, check generated facts |
 | Translate /translate-pdf | Limited | OPUS-MT and canvas | EN to HI, ES and FR plus HI to EN | Model download, other pairs browser-dependent |
 | Workflow /pdf-workflow | Implemented | Sequential steps | Encrypted four-page output, password excluded from saved recipe | Compatible steps only |
+
+## Shared preview checks
+
+Set PREVIEW_URL privately to the full Vercel share URL. Do not commit the link or include it in test reports. Use a permitted public sample for TEST_VIDEO_URL. Keep PREVIEW_URL unset for local runs and set TEST_ORIGIN to the local build instead. The browser tests use generated files. Chrome at 390 pixels emulates a touch device. The 1280-pixel run uses desktop Chrome. Neither replaces testing physical devices.
+
+```sh
+export CHROME_CHANNEL=chrome
+for size in 390 1280; do
+  export TEST_WIDTH=$size PDF_TEST_DIR=bin/preview-$size/
+  node tests/pdf-platform.mjs
+  node tests/pdf-browser.mjs
+  node tests/pdf-navigation.mjs
+  node tests/pdf-language.mjs
+  node tests/pdf-startup.mjs
+  node tests/downloader-browser.mjs
+  node tests/downloader-live.mjs
+done
+```
+
+The platform suite creates the protected PDF and Office fixtures for later tests. The startup suite holds back scripts and interrupts one Office runtime asset request. The live downloader suite checks the MP4 container and decodes a video frame. The live check requires access to the original video from the configured media host.
+
+On preview commit a7f1c4c both sizes produced downloads from all 32 routes after network retries. PDF/A had a blocked PDF.js worker with a successful fallback. The new check treats that worker failure as a regression. The live video analysis request failed on both the preview and production. Render logged source unavailability, restriction or rate limiting. A separate local test with a generated MP4 and a fixture extractor passed the app queue, conversion, delivery and frame decoding checks. This does not establish live provider availability.

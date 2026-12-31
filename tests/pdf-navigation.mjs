@@ -1,19 +1,21 @@
+import { origin, session } from './browser-target.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
 import { readFile } from 'node:fs/promises';
 const b = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
-const origin = 'http://127.0.0.1:' + (process.env.PORT || 3000);
 try {
-  const p = await b.newPage();
+  const p = await (
+    await session(b, Number(process.env.TEST_WIDTH || 1280))
+  ).newPage();
   const errors = [],
     assets = [];
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('request', (r) => {
     if (r.url().includes('/pdfjs/')) assets.push(r.url());
   });
-  p.setDefaultTimeout(8000);
-  await p.goto(origin);
+  p.setDefaultTimeout(40000);
+  await p.goto(origin, { waitUntil: 'domcontentloaded' });
   assert.equal(assets.length, 0);
   assert.equal(await p.locator('a[href="/merge-pdf"]:visible').count(), 1);
   const nav = p.locator('nav[aria-label=Main]');
@@ -46,6 +48,10 @@ try {
     console.log('Navigation passed', width);
   }
   assert.deepEqual(errors, []);
+  await p.setViewportSize({
+    width: Number(process.env.TEST_WIDTH || 1280),
+    height: 860,
+  });
   for (const slug of ['sign-pdf', 'pdf-forms', 'redact-pdf', 'ocr-pdf']) {
     await p.goto(origin + '/' + slug);
     const pdf = await PDFDocument.create();
@@ -88,7 +94,9 @@ try {
     await p
       .locator('main input[type=file]')
       .first()
-      .setInputFiles('bin/platform-test/protect-pdf.pdf');
+      .setInputFiles(
+        (process.env.PDF_TEST_DIR || 'bin/platform-test/') + 'protect-pdf.pdf',
+      );
     if (slug === 'unlock-pdf') {
       await p.locator('main input[type=password]').fill('incorrect');
       await p.getByRole('button', { name: 'Unlock PDF' }).click();
