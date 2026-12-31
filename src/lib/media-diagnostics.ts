@@ -19,11 +19,15 @@ export function classifyYtDlpError(stderr: string): MediaErrorCategory {
   if (/no supported JavaScript runtime|challenge solving failed|signature extraction failed|nsig extraction failed/i.test(stderr)) return 'runtime_failure';
   if (/requested format is not available|no video formats|only images are available/i.test(stderr)) return 'no_formats';
   if (/video unavailable|content isn.t available|video has been removed/i.test(stderr)) return 'video_unavailable';
-  // A missing player response can follow a transport failure, or an access restriction.
-  // Only retry if the warnings positively identify a transient network problem.
-  if (/failed to extract any player response|unable to download (?:webpage|api page)/i.test(stderr) &&
-      !/403|429|captcha|sign.in|blocked|forbidden|restricted/i.test(warnings) &&
-      /timed? out|connection reset|network is unreachable|temporary failure in name resolution/i.test(warnings)) return 'network_failure';
+  // yt-dlp reports the actual upstream status in warnings, followed by a generic
+  // player failure. Never infer a limit from a list of possible causes.
+  if (/failed to extract any player response|no player url available|cannot identify player|unable to download (?:webpage|api page)/i.test(stderr)) {
+    if (/HTTP (?:Error )?429\b|too many requests/i.test(warnings)) return 'rate_limit';
+    if (/captcha challenge|confirm you.re not a bot/i.test(warnings)) return 'verification_required';
+    if (/HTTP (?:Error )?403\b|IP is likely being blocked/i.test(warnings)) return 'provider_block';
+    if (/captcha|sign.in|blocked|forbidden|restricted/i.test(warnings)) return 'extractor_failure';
+    if (/timed? out|connection reset|network is unreachable|temporary failure in name resolution/i.test(warnings)) return 'network_failure';
+  }
   return 'extractor_failure';
 }
 
@@ -33,7 +37,8 @@ export function extractorSignals(stderr: string) {
     player_missing: /failed to extract any player response|no player url|cannot identify player/i,
     invalid_player: /invalid player|player responses are invalid|wrong video/i,
     verification: /captcha|not a bot|sign.in|login required/i,
-    throttled: /rate.limit|too many requests|HTTP (?:Error )?429/i,
+    http_429: /HTTP (?:Error )?429\b/i,
+    http_403: /HTTP (?:Error )?403\b/i,
     refused: /blocked|forbidden|HTTP (?:Error )?403|denied/i,
     http_error: /HTTP (?:Error )?[45]\d\d/i,
     network: /timeout|timed? out|connection|unable to download|network|socket|name resolution/i,

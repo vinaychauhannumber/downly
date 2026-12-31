@@ -38,8 +38,11 @@ test('ambiguous warnings and numbers do not prove upstream throttling', () => {
 test('diagnoses missing player transport without retrying restricted sources', () => {
   const missing = '\nERROR: [youtube] Failed to extract any player response';
   assert.equal(classifyYtDlpError('WARNING: connection reset' + missing), 'network_failure');
-  assert.equal(classifyYtDlpError('WARNING: HTTP Error 403 and timeout' + missing), 'extractor_failure');
+  assert.equal(classifyYtDlpError('WARNING: HTTP Error 403 and timeout' + missing), 'provider_block');
   assert.equal(classifyYtDlpError('ERROR: All player responses are invalid. Your IP is likely being blocked by Youtube'), 'provider_block');
+  assert.equal(classifyYtDlpError('WARNING: HTTP Error 429: Too Many Requests\nWARNING: HTTP Error 403' + missing), 'rate_limit');
+  assert.equal(classifyYtDlpError('WARNING: video may be private or rate-limited' + missing), 'extractor_failure');
+  assert.equal(classifyYtDlpError('WARNING: HTTP Error 429\nERROR: [youtube] Private video'), 'source_restricted');
   assert.deepEqual(extractorSignals('WARNING: timeout https://example.test/?key=SECRET' + missing),
     ['player_missing', 'network', 'youtube']);
 });
