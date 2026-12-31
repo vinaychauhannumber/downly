@@ -75,8 +75,8 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     if (error instanceof SourceError) {
       const status = error.category === 'timeout' ? 504 :
-        error.category === 'rate_limit' ? 503 :
-        ['access_denied', 'source_restricted'].includes(error.category) ? 422 : 502;
+        ['rate_limit', 'verification_required'].includes(error.category) ? 503 :
+        ['access_denied', 'source_restricted', 'no_formats', 'video_unavailable'].includes(error.category) ? 422 : 502;
       return NextResponse.json({ error: error.category, message: error.message }, {
         status, headers: error.retryAfter ? { 'Retry-After': String(error.retryAfter) } : {},
       });
