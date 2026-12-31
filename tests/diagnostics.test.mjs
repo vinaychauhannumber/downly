@@ -9,6 +9,11 @@ test('classifies extractor failures without emitting raw diagnostics', () => {
     ['HTTP Error 403: Forbidden', 'access_denied'],
     ['HTTP Error 503: Service Unavailable', 'server_failure'],
     ['WARNING: HTTP Error 429\nERROR: Sign in to view', 'source_restricted'],
+    ["ERROR: [youtube] Sign in to confirm you’re not a bot", 'verification_required'],
+    ["ERROR: The current session has been rate-limited by YouTube for up to an hour", 'rate_limit'],
+    ["ERROR: Requested format is not available", 'no_formats'],
+    ["ERROR: Video unavailable", 'video_unavailable'],
+    ["ERROR: Signature extraction failed", 'runtime_failure'],
     ['Connection reset', 'network_failure'],
     ['unrecognized extractor issue', 'extractor_failure'],
   ];

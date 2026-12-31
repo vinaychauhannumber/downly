@@ -54,6 +54,12 @@ export function describeMedia(info: SourceInfo, source: MediaSource): { metadata
   const shortSide = (f: SourceFormat) => Math.min(f.width!, f.height!);
   const isAvc = (f: SourceFormat) => Number(/^(avc1|h264)/i.test(f.vcodec ?? ''));
   videos.sort((a, b) => shortSide(b) - shortSide(a) || isAvc(b) - isAvc(a) || (b.fps ?? 0) - (a.fps ?? 0) || (b.tbr ?? 0) - (a.tbr ?? 0));
+  // YouTube can change the available tracks between analysis and download.
+  // Keep alternatives at the advertised dimensions and frame rate.
+  const selectorFor = (video: SourceFormat) => videos
+    .filter(f => f.width === video.width && f.height === video.height && f.fps === video.fps)
+    .map(f => f.format_id! + (hasAudio(f) ? '' : '+' + m4a!.format_id))
+    .join('/');
   const choices: MediaChoice[] = [];
   const used = new Set<string>();
   for (const cap of [1080, 720, 480, 360]) {
@@ -65,7 +71,7 @@ export function describeMedia(info: SourceInfo, source: MediaSource): { metadata
     const videoSize = number(video.filesize) ?? number(video.filesize_approx);
     const audioSize = separate && m4a ? number(m4a.filesize) ?? number(m4a.filesize_approx) : 0;
     choices.push({
-      selector: video.format_id! + (separate ? '+' + m4a!.format_id : ''),
+      selector: selectorFor(video),
       option: { type: 'mp4', quality: cap + 'p', label: video.width + ' × ' + video.height + (video.fps ? ' · ' + video.fps + ' fps' : ''),
         resolution: video.width + 'x' + video.height, fps: video.fps, hasAudio: true,
         estimatedSize: sizeLabel(videoSize && audioSize !== undefined ? videoSize + audioSize : undefined) },
@@ -73,7 +79,7 @@ export function describeMedia(info: SourceInfo, source: MediaSource): { metadata
   }
   if (!choices.length && videos.length) {
     const video = videos[0];
-    choices.push({ selector: video.format_id! + (!hasAudio(video) ? '+' + m4a!.format_id : ''),
+    choices.push({ selector: selectorFor(video),
       option: { type: 'mp4', quality: 'best', label: video.width + ' × ' + video.height, hasAudio: true } });
   }
   const audioSource = audio.sort((a, b) => (b.abr ?? b.tbr ?? 0) - (a.abr ?? a.tbr ?? 0))[0]

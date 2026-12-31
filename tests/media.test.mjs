@@ -136,3 +136,12 @@ test('normalizes VP9 to AVC and rejects audio-only or corrupt MP4 files', async 
   writeFileSync(file, 'broken');
   await assert.rejects(prepareMp4(file), /playable MP4/);
 });
+
+test('selection can survive a missing track without switching size or frame rate', () => {
+  const [video, muxed, audio] = fixture.formats;
+  const backup = { ...video, format_id: 'backup', acodec: 'aac' };
+  const other = { ...backup, format_id: 'fast', fps: 60 };
+  const result = describeMedia({ ...fixture, formats: [video, muxed, audio, backup, other].map(
+    f => f === other ? { ...f, vcodec: 'vp9' } : f) }, source);
+  assert.equal(result.choices[0].selector, '480+aud/backup');
+});

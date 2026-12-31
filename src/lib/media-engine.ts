@@ -19,6 +19,10 @@ const YTDLP_BIN = locateBinary('yt-dlp', process.env.YTDLP_PATH, [
 export class MediaBusyError extends Error {}
 const messages: Partial<Record<MediaErrorCategory, string>> = {
   rate_limit: 'The source is limiting requests. Please try again later.',
+  verification_required: 'YouTube requires verification from the download server. Downly cannot fetch this video right now.',
+  no_formats: 'The source did not provide any downloadable media for this video.',
+  runtime_failure: 'The media processor could not read the player. Please try again later.',
+  video_unavailable: 'This video is unavailable to the download server.',
   access_denied: 'The source denied access to this video.',
   source_restricted: 'This video requires access that Downly does not have.',
   network_failure: 'The connection to the source failed. Please try again later.',
@@ -141,7 +145,8 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
         const hint = stderr.match(/^retry-after:\s*(.+)$/im)?.[1]?.trim();
         const seconds = hint && /^\d+$/.test(hint) ? Number(hint) :
           hint ? Math.ceil((Date.parse(hint) - Date.now()) / 1000) : NaN;
-        finish(new SourceError(category, Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined));
+        const fallback = category === 'rate_limit' && /rate-limited by YouTube for up to an hour/i.test(stderr) ? 3600 : undefined;
+        finish(new SourceError(category, Number.isSafeInteger(seconds) && seconds > 0 ? seconds : fallback));
       }
     });
   });
