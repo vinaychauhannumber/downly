@@ -3,7 +3,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describeMedia, type SourceInfo, type MediaSource } from './media-info';
 import { normalizeMediaUrl } from './media-policy';
-import { classifyYtDlpError, recordMediaDiagnostic, type MediaStage, type MediaErrorCategory } from './media-diagnostics';
+import { extractorSignals, classifyYtDlpError, recordMediaDiagnostic, type MediaStage, type MediaErrorCategory } from './media-diagnostics';
 
 function locateBinary(name: string, override: string | undefined, candidates: string[]): string {
   return override || candidates.find(p => existsSync(p)) || name;
@@ -19,6 +19,7 @@ const YTDLP_BIN = locateBinary('yt-dlp', process.env.YTDLP_PATH, [
 export class MediaBusyError extends Error {}
 const messages: Partial<Record<MediaErrorCategory, string>> = {
   rate_limit: 'The source is limiting requests. Please try again later.',
+  provider_block: 'YouTube is blocking requests from the download server. Please try again later.',
   verification_required: 'YouTube requires verification from the download server. Downly cannot fetch this video right now.',
   no_formats: 'The source did not provide any downloadable media for this video.',
   runtime_failure: 'The media processor could not read the player. Please try again later.',
@@ -77,7 +78,8 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
     for (const key of ['PATH', 'HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot', 'WINDIR', 'PATHEXT']) {
       if (process.env[key]) env[key] = process.env[key];
     }
-    const proc = spawn(/* turbopackIgnore: true */ YTDLP_BIN, ['--ignore-config', '--no-playlist', '--no-cache-dir', '--socket-timeout', '20', ...args], { shell: false, env, detached: process.platform !== 'win32' });
+    const socketTimeout = onProgress ? '20' : '10';
+    const proc = spawn(/* turbopackIgnore: true */ YTDLP_BIN, ['--ignore-config', '--no-playlist', '--no-cache-dir', '--socket-timeout', socketTimeout, ...args], { shell: false, env, detached: process.platform !== 'win32' });
     const output: Buffer[] = [];
     let totalBytes = 0;
     let stderr = '';
@@ -139,6 +141,9 @@ function run(args: string[], timeoutMs: number, onProgress?: (percent: number) =
     proc.on('close', code => {
       exitCode = code;
       if (!abortError && code !== 0) category = classifyYtDlpError(stderr);
+      if (!abortError && code !== 0) {
+        console.info(JSON.stringify({ event: 'extractor_signals', stage, signals: extractorSignals(stderr) }));
+      }
       if (abortError) finish(abortError);
       else if (code === 0) finish();
       else {

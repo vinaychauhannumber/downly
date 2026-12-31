@@ -1,12 +1,14 @@
 export type MediaStage = 'analyze' | 'download' | 'probe' | 'frame_check' | 'normalize';
-export type MediaErrorCategory = 'none' | 'verification_required' | 'no_formats' | 'runtime_failure' | 'video_unavailable' | 'rate_limit' | 'source_restricted' | 'access_denied' | 'server_failure' | 'network_failure' | 'extractor_failure' | 'timeout' | 'resource_limit' | 'processor_unavailable' | 'processing_failure';
+export type MediaErrorCategory = 'none' | 'provider_block' | 'verification_required' | 'no_formats' | 'runtime_failure' | 'video_unavailable' | 'rate_limit' | 'source_restricted' | 'access_denied' | 'server_failure' | 'network_failure' | 'extractor_failure' | 'timeout' | 'resource_limit' | 'processor_unavailable' | 'processing_failure';
 
 // Classify locally; never emit the raw extractor output, URL, arguments or credentials.
 export function classifyYtDlpError(stderr: string): MediaErrorCategory {
   // Prefer the final extractor error over unrelated warnings from earlier requests.
   const terminal = stderr.trim().split(/\r?\n/).reverse().find(line => /^ERROR:/i.test(line));
+  const warnings = stderr;
   if (terminal) stderr = terminal;
   if (/HTTP (?:Error )?429\b|too many requests|has been rate-limited by YouTube/i.test(stderr)) return 'rate_limit';
+  if (/all player responses are invalid|IP is likely being blocked/i.test(stderr)) return 'provider_block';
   if (/confirm you.re not a bot|captcha challenge/i.test(stderr)) return 'verification_required';
   if (/HTTP (?:Error )?403\b|bot detection/i.test(stderr)) return 'access_denied';
   // Generic lists of possible causes cannot identify a specific restriction.
@@ -17,7 +19,38 @@ export function classifyYtDlpError(stderr: string): MediaErrorCategory {
   if (/no supported JavaScript runtime|challenge solving failed|signature extraction failed|nsig extraction failed/i.test(stderr)) return 'runtime_failure';
   if (/requested format is not available|no video formats|only images are available/i.test(stderr)) return 'no_formats';
   if (/video unavailable|content isn.t available|video has been removed/i.test(stderr)) return 'video_unavailable';
+  // A missing player response can follow a transport failure, or an access restriction.
+  // Only retry if the warnings positively identify a transient network problem.
+  if (/failed to extract any player response|unable to download (?:webpage|api page)/i.test(stderr) &&
+      !/403|429|captcha|sign.in|blocked|forbidden|restricted/i.test(warnings) &&
+      /timed? out|connection reset|network is unreachable|temporary failure in name resolution/i.test(warnings)) return 'network_failure';
   return 'extractor_failure';
+}
+
+// Only report fixed diagnostic labels, including when the final line is generic.
+export function extractorSignals(stderr: string) {
+  const checks = {
+    player_missing: /failed to extract any player response|no player url|cannot identify player/i,
+    invalid_player: /invalid player|player responses are invalid|wrong video/i,
+    verification: /captcha|not a bot|sign.in|login required/i,
+    throttled: /rate.limit|too many requests|HTTP (?:Error )?429/i,
+    refused: /blocked|forbidden|HTTP (?:Error )?403|denied/i,
+    http_error: /HTTP (?:Error )?[45]\d\d/i,
+    network: /timeout|timed? out|connection|unable to download|network|socket|name resolution/i,
+    tls: /certificate|SSL|TLS/i,
+    region: /country|region|geo.restricted/i,
+    unavailable: /unavailable|not available|isn.t available|removed/i,
+    challenge: /challenge|signature|nsig|javascript|jsc:|runtime/i,
+    formats: /format|only images/i,
+    token_required: /PO Token/i,
+    age: /age.restrict|confirm your age/i,
+    reload: /reload|refresh|try again/i,
+    dependency: /module|library|importerror|executable|not found/i,
+    storage: /permission|read.only|no space|disk/i,
+    exception: /traceback|exception|report this issue/i,
+    youtube: /\[youtube\]/i,
+  };
+  return Object.entries(checks).filter(([, pattern]) => pattern.test(stderr)).map(([label]) => label);
 }
 
 export function recordMediaDiagnostic(stage: MediaStage, exitCode: number | null, timeoutReason: 'deadline' | null, errorCategory: MediaErrorCategory, durationMs: number): void {

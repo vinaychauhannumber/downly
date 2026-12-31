@@ -23,6 +23,16 @@ try {
   await page.locator('#downloader [role=alert]').waitFor();
   await page.getByLabel('Clear link').click();
   assert.equal(await input.inputValue(), '');
+  await page.locator('#downloader [role=alert]').waitFor({ state: 'hidden' });
+  await page.route('**/api/analyze', route => route.fulfill({
+    status: 503, json: { error: 'provider_block', message: 'YouTube is unavailable.' },
+  }));
+  await input.fill('https://youtu.be/AbCdef12345');
+  await page.locator('#downloader button[type=submit]:enabled').click();
+  const studio = page.getByRole('link', { name: 'YouTube Studio', exact: true });
+  assert.equal(await studio.getAttribute('href'), 'https://studio.youtube.com/');
+  await input.fill('https://instagram.com/reel/Example_1/');
+  await studio.waitFor({ state: 'hidden' });
   console.log('Early paste, validation and clear passed');
 } finally {
   await browser.close();
