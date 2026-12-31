@@ -5,7 +5,7 @@ import { INFO } from '@/lib/info';
 import { absolute } from '@/lib/site-config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ['/', '/guides', ...Object.keys(SEO_TOOLS).map(slug => '/' + slug),
+  const paths = ['/', '/guides', '/pdf-editor', ...Object.keys(SEO_TOOLS).map(slug => '/' + slug),
     ...Object.keys(INFO).map(slug => '/' + slug),
     ...Object.keys(GUIDES_DATA).map(slug => '/guides/' + slug)];
   // Omit lastmod until the content store tracks individual revision timestamps.

@@ -50,6 +50,7 @@ const nextConfig: NextConfig = {
   async headers() {
     const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, nosnippet' }];
     return [
+      { source: '/pdf-editor', headers: [{key:'Content-Security-Policy',value:"script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'"+(process.env.NODE_ENV==='development'?" 'unsafe-eval'":"")+"; worker-src 'self' blob:; connect-src 'self'"+(process.env.NODE_ENV==='development'?' ws:':'')+"; object-src 'none'; frame-src 'none'"}] },
       { source: '/api/:path*', headers: noIndex },
       { source: '/indexnow.txt', headers: noIndex },
       ...['url', 'video', 'jobId', 'search', 'q'].map(key => ({
