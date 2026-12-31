@@ -356,9 +356,13 @@ export default function Workspace({ tool }: { tool: Tool }) {
             </label>
             {input(
               'url',
-              'Or public en.wikipedia.org/wiki/ URL (overrides file and text)',
+              'Or an https://en.wikipedia.org/wiki/ article URL (overrides file and text)',
               'url',
             )}
+            <p>
+              URL mode sends only the article title to Wikipedia. Its servers
+              see your request. Other sites are not supported.
+            </p>
           </>
         );
       case 'translate-pdf':

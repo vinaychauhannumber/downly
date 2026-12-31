@@ -270,14 +270,12 @@ function summary(pages: Line[][], input: Input) {
     lines.flatMap((l) => {
       const s = l.cells.join(' ');
       if (l.size >= 16 || /^(chapter|अध्याय)/i.test(s)) chapter = s;
-      return s
-        .split(/(?<=[.!?।])\s+/)
-        .map((text) => ({
-          page: i + 1,
-          text,
-          chapter,
-          keys: [...new Set(words(text))],
-        }));
+      return s.split(/(?<=[.!?।])\s+/).map((text) => ({
+        page: i + 1,
+        text,
+        chapter,
+        keys: [...new Set(words(text))],
+      }));
     }),
   );
   const freq = new Map<string, number>();
@@ -339,7 +337,18 @@ async function html(input: Input) {
         !url.password,
       'Only public English Wikipedia article URLs are permitted.',
     );
-    const r = await fetch(url, {
+    // Fetch only the article title through the public CORS-enabled HTML endpoint.
+    // Never forward a user-supplied scheme, host, query string or fragment.
+    const title = decodeURIComponent(url.pathname.slice('/wiki/'.length));
+    ensure(
+      title.length > 0 && title.length <= 255 && !/[:#?]/.test(title),
+      'Use a Wikipedia article title.',
+    );
+    const article =
+      'https://en.wikipedia.org/w/rest.php/v1/page/' +
+      encodeURIComponent(title) +
+      '/html';
+    const r = await fetch(article, {
       signal: input.signal,
       redirect: 'error',
       credentials: 'omit',
@@ -360,7 +369,11 @@ async function html(input: Input) {
       ensure(total <= 2e6, 'Page exceeds 2 MB.');
       source += decoder.decode(value, { stream: true });
     }
-  } else if (input.files.length) source = await input.files[0].text();
+    source += decoder.decode();
+  } else if (input.files.length) {
+    ensure(input.files[0].size <= 2000000, 'Choose HTML up to 2 MB.');
+    source = await input.files[0].text();
+  }
   ensure(source && source.length <= 2000000, 'Choose HTML up to 2 MB.');
   const tree = parse(source);
   const blocks: string[] = [];
@@ -381,6 +394,7 @@ async function html(input: Input) {
       ].includes(node.nodeName)
     )
       return;
+    if (/^(td|th)$/.test(node.nodeName)) blocks.push('  ');
     if ('value' in node) blocks.push(node.value.replace(/\s+/g, ' '));
     if ('childNodes' in node)
       node.childNodes.forEach((child) => visit(child, depth + 1));
@@ -407,8 +421,9 @@ async function html(input: Input) {
   }
   for (const para of text.split(/\n+/)) {
     input.signal.throwIfAborted();
+    if(!para.trim())continue;
     let line = '';
-    for (const word of [...para.split(/\s+/), '']) {
+    for (const word of [...para.trim().split(/\s+/), '']) {
       ctx.font = '26px sans-serif';
       ctx.fillStyle = '#101112';
       if (!word || ctx.measureText(line + word).width > 1030) {
@@ -419,7 +434,7 @@ async function html(input: Input) {
       }
       line += word + ' ';
     }
-    y += 10;
+    if(y>84)y += 10;
   }
   if (y > 84) await flush();
   return {
@@ -501,15 +516,13 @@ export async function convert(input: Input): Promise<Output> {
         const { c, w, h } = await render(doc, i, 3000, +o.resolution);
         if (slides) {
           const scale = Math.min(13.333 / w, 7.5 / h);
-          slides
-            .addSlide()
-            .addImage({
-              data: c.toDataURL('image/jpeg', 0.92),
-              x: (13.333 - w * scale) / 2,
-              y: (7.5 - h * scale) / 2,
-              w: w * scale,
-              h: h * scale,
-            });
+          slides.addSlide().addImage({
+            data: c.toDataURL('image/jpeg', 0.92),
+            x: (13.333 - w * scale) / 2,
+            y: (7.5 - h * scale) / 2,
+            w: w * scale,
+            h: h * scale,
+          });
         } else
           images['page-' + (i + 1) + '.jpg'] = new Uint8Array(
             await (await jpg(c, 0.93)).arrayBuffer(),

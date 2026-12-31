@@ -93,6 +93,7 @@ export async function convert({
     const sofficeData = await asset('soffice.data', 'application/octet-stream');
     // Own the worker lifetime so cancellation also stops a pending conversion.
     const archive = slug === 'pdf-to-pdfa';
+    signal.throwIfAborted();
     const out = await new Promise<Blob>((resolve, reject) => {
       const engine = new Worker(root + 'worker.js');
       worker = engine;
