@@ -153,47 +153,61 @@ try {
   assert.equal((await extract(safe))[0], '');
   console.log('Rotated crop and image-only redaction passed');
   await rot.close();
-  const scan = await PDFDocument.create();
-  const generator = await browser.newPage();
-  const url = await generator.evaluate(() => {
-    const c = document.createElement('canvas');
-    c.width = 1200;
-    c.height = 700;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, 1200, 700);
-    ctx.fillStyle = 'black';
-    ctx.font = '56px Arial';
-    ctx.fillText('Invoice 123', 100, 160);
-    return c.toDataURL();
-  });
-  const img = await scan.embedPng(url);
-  for (let i = 0; i < 2; i++)
-    scan
-      .addPage([600, 350])
-      .drawImage(img, { x: 0, y: 0, width: 600, height: 350 });
-  const p = await open(scan, 1100);
-  await p.getByText('OCR scans (2)').click();
-  await p
-    .locator('.pages .object[title="Text"]')
-    .first()
-    .or(p.locator('.pdf-editor [role=alert]'))
-    .first()
-    .waitFor({ timeout: 60000 });
-  if (await p.locator('.pdf-editor [role=alert]').count())
-    throw Error(
-      await p.locator('.pdf-editor [role=alert]').first().innerText(),
-    );
-  const lines = await extract(await download(p));
-  assert.equal(lines.length, 2);
-  for (const line of lines) assert.match(line, /Invoice/);
-  await p.locator('.pages .object[title="Text"]').first().click();
-  await p.locator('.pages textarea').first().fill('Receipt');
-  const changed = await extract(await download(p));
-  assert.match(changed[0], /Receipt/);
-  assert.doesNotMatch(changed[0], /Invoice/);
-  assert.match(changed[1], /Invoice/);
-  console.log('Two-page OCR and recognized text edit passed');
+  for (const [language, sample, pattern] of [
+    ['eng', 'Invoice 123', /Invoice/],
+    ['hin', 'भारत एक देश है', /भारत/],
+    ['spa', 'Factura de venta', /Factura/i],
+  ]) {
+    const scan = await PDFDocument.create();
+    const generator = await browser.newPage();
+    const url = await generator.evaluate((sample) => {
+      const c = document.createElement('canvas');
+      c.width = 1200;
+      c.height = 700;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 1200, 700);
+      ctx.fillStyle = 'black';
+      ctx.font = '56px Arial';
+      ctx.fillText(sample, 100, 160);
+      return c.toDataURL();
+    }, sample);
+    await generator.close();
+    const img = await scan.embedPng(url);
+    for (let i = 0; i < 2; i++)
+      scan
+        .addPage([600, 350])
+        .drawImage(img, { x: 0, y: 0, width: 600, height: 350 });
+    const p = await open(scan, 1100);
+    await p.getByLabel('OCR language').selectOption(language);
+    await p.getByText('OCR scans (2)').click();
+    await p
+      .locator('.pages .object[title="Text"]')
+      .first()
+      .or(p.locator('.pdf-editor [role=alert]'))
+      .first()
+      .waitFor({ timeout: 60000 });
+    if (await p.locator('.pdf-editor [role=alert]').count())
+      throw Error(
+        await p.locator('.pdf-editor [role=alert]').first().innerText(),
+      );
+    const lines = await extract(await download(p));
+    assert.equal(lines.length, 2);
+    for (const line of lines) assert.match(line, pattern);
+    console.log('OCR text export passed', language);
+    if (language !== 'eng') {
+      await p.close();
+      continue;
+    }
+    await p.locator('.pages .object[title="Text"]').first().click();
+    await p.locator('.pages textarea').first().fill('Receipt');
+    const changed = await extract(await download(p));
+    assert.match(changed[0], /Receipt/);
+    assert.doesNotMatch(changed[0], /Invoice/);
+    assert.match(changed[1], /Invoice/);
+    console.log('Two-page OCR and recognized text edit passed');
+    await p.close();
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(uploads, []);
   console.log('No document uploads observed');

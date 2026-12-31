@@ -19,6 +19,7 @@ Downly PDF Tools
 
 QPDF (Apache-2.0) https://github.com/qpdf/qpdf/blob/main/LICENSE.txt
 @neslinesli93/qpdf-wasm (ISC) /pdfjs/licenses/qpdf-wrapper.txt
+regenerator-runtime /pdfjs/licenses/regenerator-runtime.txt
 fflate /pdfjs/licenses/fflate.txt
 docx /pdfjs/licenses/docx.txt
 pptxgenjs /pdfjs/licenses/pptxgenjs.txt

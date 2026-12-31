@@ -95,6 +95,7 @@ for (const [src, dest] of [
 }
 for (const pkg of [
   'parse5',
+  'regenerator-runtime',
   'entities',
   'docx',
   'pptxgenjs',

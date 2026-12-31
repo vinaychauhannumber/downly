@@ -1,5 +1,6 @@
 // One disposable Web Worker per operation. Object indices refer to the untouched
 // source page. Reopen it for each output page so duplicates can differ.
+import 'regenerator-runtime/runtime.js';
 import { init } from '@embedpdf/pdfium';
 import * as P from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
