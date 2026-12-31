@@ -78,3 +78,7 @@ Public accessibility is not permission to copy. Only use Downly where the owner 
 ## License
 
 MIT (as documented by the original project).
+
+## PDF editor
+
+[Browser-only PDF editing, OCR, build and testing](PDF_EDITOR.md)

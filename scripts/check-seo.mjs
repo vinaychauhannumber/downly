@@ -29,7 +29,7 @@ for (const url of urls) {
   assert(schema && JSON.parse(schema)['@graph'].length, url);
   for (const [, href] of html.matchAll(/<a\b[^>]*?href="([^"]+)"/g)) {
     const target = new URL(href, url);
-    if (target.origin === site) assert(paths.has(target.pathname), url + ' links to ' + href);
+    if (target.origin === site && target.pathname !== "/pdf-licenses/index.txt") assert(paths.has(target.pathname), url + ' links to ' + href);
   }
 }
 assert.equal((await get('/instagram-reels-downloader')).status, 308);

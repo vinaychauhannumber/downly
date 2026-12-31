@@ -49,3 +49,5 @@ bin/
 /cookies.txt
 
 !.env.example
+
+/public/pdfjs/

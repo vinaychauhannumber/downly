@@ -1,0 +1,16 @@
+Downly browser PDF editor
+
+PDFium (BSD-style) and EmbedPDF PDFium bindings (MIT)
+ /pdfjs/LICENSE.pdfium
+ /pdfjs/licenses/@embedpdf-pdfium.txt
+PDF.js (Apache 2.0) /pdf-licenses/PDFjs.txt
+pdf-lib (MIT) /pdfjs/licenses/pdf-lib.txt
+@pdf-lib/fontkit (MIT) https://github.com/Hopding/fontkit
+Tesseract.js and Tesseract.js Core (Apache 2.0)
+ /pdfjs/licenses/tesseract.js.txt
+ /pdfjs/licenses/tesseract.js-core.txt
+Tesseract English, Hindi and Spanish data https://github.com/tesseract-ocr/tessdata_fast
+Noto Sans, Dancing Script and Caveat (SIL OFL)
+ /pdfjs/licenses/@fontsource-noto-sans.txt
+ /pdf-licenses/Caveat.txt
+ /pdf-licenses/Dancing-Script.txt
