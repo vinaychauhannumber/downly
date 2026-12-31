@@ -1,3 +1,4 @@
+import { tools } from './src/pdf/catalog';
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
@@ -45,16 +46,68 @@ const nextConfig: NextConfig = {
     return [];
   },
   async redirects() {
-    return [{ source: '/instagram-reels-downloader', destination: '/instagram-reel-downloader', permanent: true }];
+    return [
+      {
+        source: '/instagram-reels-downloader',
+        destination: '/instagram-reel-downloader',
+        permanent: true,
+      },
+    ];
   },
   async headers() {
-    const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow, nosnippet' }];
+    const noIndex = [
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow, nosnippet' },
+    ];
     return [
-      { source: '/pdf-editor', headers: [{key:'Content-Security-Policy',value:"script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'"+(process.env.NODE_ENV==='development'?" 'unsafe-eval'":"")+"; worker-src 'self' blob:; connect-src 'self'"+(process.env.NODE_ENV==='development'?' ws:':'')+"; object-src 'none'; frame-src 'none'"}] },
+      {
+        source: '/pdfjs/validation/:path*',
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+        ],
+      },
+      {
+        source: '/pdfjs/office/:path*',
+        headers: [
+          { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "default-src 'none'; script-src 'self' 'unsafe-eval'; worker-src 'self'; connect-src blob:;",
+          },
+        ],
+      },
+      ...tools.map(({ slug }) => ({
+        source: '/' + slug,
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'" +
+              (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '') +
+              "; worker-src 'self' blob:; connect-src 'self' blob:" +
+              (slug === 'html-to-pdf' ? ' https://en.wikipedia.org' : '') +
+              (process.env.NODE_ENV === 'development' ? ' ws:' : '') +
+              "; object-src 'none'; frame-src 'none'; img-src 'self' data: blob:",
+          },
+          ...([
+            'word-to-pdf',
+            'excel-to-pdf',
+            'powerpoint-to-pdf',
+            'pdf-to-pdfa',
+          ].includes(slug)
+            ? [
+                { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+                { key: 'Cross-Origin-Embedder-Policy', value: 'require-corp' },
+              ]
+            : []),
+        ],
+      })),
       { source: '/api/:path*', headers: noIndex },
       { source: '/indexnow.txt', headers: noIndex },
-      ...['url', 'video', 'jobId', 'search', 'q'].map(key => ({
-        source: '/:path*', has: [{ type: 'query' as const, key }], headers: noIndex,
+      ...['url', 'video', 'jobId', 'search', 'q'].map((key) => ({
+        source: '/:path*',
+        has: [{ type: 'query' as const, key }],
+        headers: noIndex,
       })),
       {
         source: '/:path*',

@@ -1,3 +1,4 @@
+import { Popular } from '@/pdf/Cards';
 import Link from 'next/link';
 import { pageMeta } from '@/lib/site-config';
 import { Header } from '@/components/Header';
@@ -77,6 +78,7 @@ export default function HomePage() {
           </div>
           <HomeDownloader />
         </section>
+        <Popular />
         <AdBanner slot="1000000001" format="horizontal" />
         <section id="faq" className="mx-auto max-w-3xl scroll-mt-8 px-5 pb-16">
           <h2 className="mb-4 text-xl font-semibold tracking-tight">Common questions</h2>

@@ -14,3 +14,31 @@ Noto Sans, Dancing Script and Caveat (SIL OFL)
  /pdfjs/licenses/@fontsource-noto-sans.txt
  /pdf-licenses/Caveat.txt
  /pdf-licenses/Dancing-Script.txt
+
+Downly PDF Tools
+
+QPDF (Apache-2.0) https://github.com/qpdf/qpdf/blob/main/LICENSE.txt
+@neslinesli93/qpdf-wasm (ISC) /pdfjs/licenses/qpdf-wrapper.txt
+fflate /pdfjs/licenses/fflate.txt
+docx /pdfjs/licenses/docx.txt
+pptxgenjs /pdfjs/licenses/pptxgenjs.txt
+JSZip /pdfjs/licenses/jszip.txt
+image-size /pdfjs/licenses/image-size.txt
+parse5 /pdfjs/licenses/parse5.txt
+entities /pdfjs/licenses/entities.txt
+
+LibreOffice WASM via @matbee/libreoffice-converter 2.7.2 (MPL-2.0)
+https://www.mozilla.org/en-US/MPL/2.0/
+Source and build instructions https://github.com/matbeedotcom/libreoffice-document-converter
+https://www.libreoffice.org/download/source/
+https://registry.npmjs.org/@matbee/libreoffice-converter/-/libreoffice-converter-2.7.2.tgz
+Downly prepends a console silencer to the worker scripts (see scripts/pdf-assets.mjs).
+WASM and data are gzip compressed for delivery.
+
+veraPDF via @typfolio/verapdf-wasm 0.1.0, unmodified, for this free service only
+Terms /pdfjs/validation/LICENSE and /pdfjs/validation/LICENSE-APACHE
+Third-party notices /pdfjs/validation/generated/THIRD_PARTY_NOTICES.md
+GraalVM /pdfjs/validation/generated/licenses/oracle-graalvm/LICENSE.txt
+Source /pdfjs/validation/java/org/verapdf/cos/filters/COSFilterFlateDecode.java
+https://github.com/HelioCampus/typfolio/tree/main/packages/verapdf-wasm
+https://registry.npmjs.org/@typfolio/verapdf-wasm/-/verapdf-wasm-0.1.0.tgz

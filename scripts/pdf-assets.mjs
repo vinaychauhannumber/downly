@@ -13,7 +13,7 @@ for (const asset of [
 import { buildSync } from 'esbuild';
 import { existsSync, readdirSync } from 'node:fs';
 function asset(src, dest) {
-  cpSync('node_modules/' + src, 'public/pdfjs/' + dest);
+  cpSync('node_modules/' + src, 'public/pdfjs/' + dest, { recursive: true });
 }
 asset('@embedpdf/pdfium/dist/pdfium.wasm', 'pdfium.wasm');
 asset('@embedpdf/pdfium/LICENSE.pdfium', 'LICENSE.pdfium');
@@ -56,3 +56,69 @@ buildSync({
   minify: true,
   outfile: 'public/pdfjs/editor.js',
 });
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+asset('@neslinesli93/qpdf-wasm/dist/qpdf.wasm', 'qpdf.wasm');
+asset('@neslinesli93/qpdf-wasm/LICENSE', 'licenses/qpdf-wrapper.txt');
+buildSync({
+  entryPoints: ['scripts/qpdf.mjs'],
+  external: ['fs', 'path'],
+  drop: ['console'],
+  bundle: true,
+  platform: 'browser',
+  format: 'esm',
+  minify: true,
+  outfile: 'public/pdfjs/qpdf.js',
+});
+const office = '@matbee/libreoffice-converter/';
+for (const name of ['soffice.js', 'soffice.worker.js'])
+  asset(office + 'wasm/' + name, 'office/' + name);
+for (const name of ['soffice.wasm', 'soffice.data']) {
+  const bytes = readFileSync('node_modules/' + office + 'wasm/' + name);
+  writeFileSync(
+    'public/pdfjs/office/' + name + '.bin',
+    gzipSync(bytes, { level: 3 }),
+  );
+}
+const quietWorker =
+  'console.log=console.warn=console.error=console.debug=console.info=()=>{};\n';
+for (const [src, dest] of [
+  ['dist/browser.worker.global.js', 'worker.js'],
+  ['wasm/soffice.js', 'soffice.js'],
+  ['wasm/soffice.worker.js', 'soffice.worker.js'],
+]) {
+  writeFileSync(
+    'public/pdfjs/office/' + dest,
+    quietWorker + readFileSync('node_modules/' + office + src, 'utf8'),
+  );
+}
+for (const pkg of [
+  'parse5',
+  'entities',
+  'docx',
+  'pptxgenjs',
+  'fflate',
+  'jszip',
+  'image-size',
+]) {
+  for (const name of [
+    'LICENSE',
+    'LICENSE.md',
+    'LICENSE.txt',
+    'LICENSE.markdown',
+  ])
+    if (existsSync('node_modules/' + pkg + '/' + name))
+      asset(pkg + '/' + name, 'licenses/' + pkg + '.txt');
+}
+for (const name of [
+  'dist',
+  'generated',
+  'LICENSE',
+  'LICENSE-APACHE',
+  'java',
+  'README.md',
+]) {
+  asset('@typfolio/verapdf-wasm/' + name, 'validation/' + name);
+}
+cpSync('scripts/validate-pdfa.mjs', 'public/pdfjs/validation/validate.mjs');

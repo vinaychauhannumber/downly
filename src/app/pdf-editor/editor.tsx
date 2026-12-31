@@ -52,12 +52,22 @@ const names = (s: Source) => ({
   password: s.password,
   count: s.doc.numPages,
 });
-export default function Editor() {
+export default function Editor({
+  mode = 'Edit Text',
+  title = 'Edit PDF',
+  description,
+}: {
+  mode?: string;
+  title?: string;
+  description?: string;
+}) {
   const [sources, setSources] = useState<Source[]>([]),
     [pages, set] = useState<Page[]>([]),
     [current, focus] = useState(0),
     [id, select] = useState(''),
-    [tool, choose] = useState('Edit Text'),
+    [tool, choose] = useState(
+      ['Forms', 'Redact'].includes(mode) ? mode : 'Edit Text',
+    ),
     [zoom, scale] = useState(1);
   const [fullExport, whole] = useState(false);
   const [busy, progress] = useState(''),
@@ -295,6 +305,7 @@ export default function Editor() {
           fail('Draft unavailable. Opened the original.');
         }
         set(initial);
+        if (mode === 'Signature') sign(true);
         requestAnimationFrame(() => fit(initial[0]));
       } else {
         commit([...pages, ...added], pages.length);
@@ -602,14 +613,14 @@ export default function Editor() {
             <FilePenLine size={16} /> Downly PDF tools
           </div>
           <h1 className="font-black tracking-tight text-5xl md:text-7xl my-6">
-            Edit PDF{' '}
+            {title}{' '}
             <span className="bg-gradient-to-r from-emerald-400 via-emerald-300 to-teal-400 bg-clip-text text-transparent">
               Online
             </span>
           </h1>
           <p className="text-lg text-slate-400 px-5">
-            Edit text, add images, sign documents and customize your PDFs with
-            Downly.
+            {description ||
+              'Edit text, add images, sign documents and customize your PDFs with Downly.'}
           </p>
           <div
             className="drop glass-panel"
