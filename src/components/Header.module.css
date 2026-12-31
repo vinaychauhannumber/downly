@@ -1,0 +1,50 @@
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(85vw, 21rem);
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #101112;
+  color: inherit;
+  transform: translateX(100%);
+  transition: transform 260ms ease-in-out, display 260ms allow-discrete, overlay 260ms allow-discrete;
+}
+
+.drawer::backdrop {
+  background: rgb(0 0 0 / 60%);
+  opacity: 0;
+  transition: opacity 260ms ease, display 260ms allow-discrete, overlay 260ms allow-discrete;
+}
+
+.drawer[open] {
+  transform: translateX(0);
+}
+
+.drawer[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  .drawer[open] {
+    transform: translateX(100%);
+  }
+
+  .drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+html:has(.drawer[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce), (min-width: 40rem) {
+  .drawer,
+  .drawer::backdrop {
+    transition: none;
+  }
+}
