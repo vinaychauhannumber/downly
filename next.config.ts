@@ -1,7 +1,13 @@
 import { tools } from './src/pdf/catalog';
 import type { NextConfig } from 'next';
 
+const amplify = process.env.DOWNLY_AMPLIFY === '1';
+const mediaBackend = process.env.BACKEND_API_URL ||
+  process.env.NEXT_PUBLIC_BACKEND_API_URL ||
+  (process.env.VERCEL || amplify ? 'https://downlyfree.onrender.com' : undefined);
+
 const nextConfig: NextConfig = {
+  ...(amplify ? { output: 'standalone' as const } : {}),
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'img.youtube.com' },
@@ -13,10 +19,7 @@ const nextConfig: NextConfig = {
     ],
   },
   async rewrites() {
-    const backendUrl =
-      process.env.BACKEND_API_URL ||
-      process.env.NEXT_PUBLIC_BACKEND_API_URL ||
-      (process.env.VERCEL ? 'https://downlyfree.onrender.com' : undefined);
+    const backendUrl = mediaBackend;
 
     if (backendUrl) {
       const cleanUrl = backendUrl.replace(/\/$/, '');
@@ -47,6 +50,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Let Render stream large attachments directly, outside the compute response limit.
+      ...(amplify && mediaBackend ? [{
+        source: '/api/download/file/:jobId',
+        destination: mediaBackend.replace(/\/$/, '') + '/api/download/file/:jobId',
+        permanent: false,
+      }] : []),
       {
         source: '/instagram-reels-downloader',
         destination: '/instagram-reel-downloader',
