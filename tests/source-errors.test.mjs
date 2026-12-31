@@ -15,7 +15,7 @@ test('retry transient metadata once, never replay rate limits or a long Retry-Af
     ['HTTP Error 503\nRetry-After: 120', 'server_failure', 1, 120],
     ['Connection reset', 'network_failure', 2, undefined],
     ['Sign in to view', 'source_restricted', 1, undefined],
-    ['HTTP Error 429\nRetry-After: 180', 'rate_limit', 1, 180],
+    ['WARNING: [youtube] HTTP Error 429\nRetry-After: 180\nERROR: [youtube] Failed to extract any player response', 'rate_limit', 1, 180],
   ]) {
     writeFileSync(calls, '');
     writeFileSync(bin, `#!/usr/bin/env node

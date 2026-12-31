@@ -33,7 +33,7 @@ const messages: Partial<Record<MediaErrorCategory, string>> = {
 export class SourceError extends Error {
   constructor(readonly category: MediaErrorCategory, readonly retryAfter?: number) {
     super(category === 'rate_limit' && retryAfter
-      ? 'The source is limiting requests. Wait ' + retryAfter + ' seconds before retrying.'
+      ? 'The source is limiting requests from Downly. Try again in ' + retryAfter + ' seconds.'
       : messages[category] ?? 'Could not read this video. Check that it is public and available.');
   }
 }
