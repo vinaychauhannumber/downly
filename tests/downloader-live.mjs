@@ -33,7 +33,7 @@ try {
   await ready(button);
   console.log('Analyzed', await button.innerText());
   await button.click();
-  const file = p.locator('a[download]').first();
+  const file = p.locator('a[download][href^="/api/download/file/"]');
   await ready(file);
   const event = p.waitForEvent('download');
   await file.click();
@@ -48,8 +48,8 @@ try {
     path,
     '-map',
     '0:v:0',
-    '-frames:v',
-    '1',
+    '-map',
+    '0:a:0',
     '-f',
     'null',
     '-',
