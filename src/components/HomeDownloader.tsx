@@ -23,6 +23,7 @@ export function HomeDownloader() {
     setUrl,
     analyzing,
     analyzeError,
+    publicCopy,
     metadata,
     selectedFormat,
     setSelectedFormat,
@@ -49,6 +50,7 @@ export function HomeDownloader() {
         onAnalyze={analyzeUrl}
         analyzing={analyzing}
         error={analyzeError}
+        publicCopy={publicCopy}
       />
 
       {/* Media Analysis & Download Configuration Card */}

@@ -39,6 +39,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
     setUrl,
     analyzing,
     analyzeError,
+    publicCopy,
     metadata,
     selectedFormat,
     setSelectedFormat,
@@ -133,6 +134,8 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
           onAnalyze={analyzeUrl}
           analyzing={analyzing}
           error={analyzeError}
+          publicCopy={publicCopy}
+          checkCommons={tool.defaultFormat !== 'mp3'}
         />
 
         {/* Media Analysis & Download Card */}
