@@ -41,7 +41,7 @@ type Inspection = ReturnType<typeof describeMedia>;
 type SourceState = {
   pending: Map<string, Promise<Inspection>>;
   recent: Map<string, { expires: number; value: Inspection }>;
-  blocked: Map<MediaSource['platform'], number>;
+  blocked: Map<MediaSource['platform'], { until: number; fallbackSeconds: number }>;
 };
 // Next may bundle the analyze and download routes separately on the same worker.
 const shared = globalThis as typeof globalThis & { __downlySources?: SourceState };
@@ -52,22 +52,33 @@ const sources: SourceState = shared.__downlySources ??= {
 export function checkSourceCooldown(url: string) {
   const source = normalizeMediaUrl(url);
   if (!source) throw new Error('Unsupported media URL.');
-  const remaining = (sources.blocked.get(source.platform) ?? 0) - Date.now();
+  const remaining = (sources.blocked.get(source.platform)?.until ?? 0) - Date.now();
   if (remaining > 0) throw new SourceError('rate_limit', Math.ceil(remaining / 1000));
   return source;
 }
 
 async function extract(source: MediaSource, args: string[], timeout: number, progress?: (percent: number) => void, dir?: string) {
   checkSourceCooldown(source.url);
-  const runtime = source.platform === 'youtube' ? ['--js-runtimes', 'node:' + process.execPath] : [];
+  const youtube = source.platform === 'youtube';
+  const runtime = youtube ? ['--js-runtimes', 'node:' + process.execPath, '--extractor-retries', '0'] : [];
+  const previous = sources.blocked.get(source.platform);
   try {
-    return await run([...runtime, ...args, '--', source.url], timeout, progress, dir);
+    const result = await run([...runtime, ...args, '--', source.url], timeout, progress, dir);
+    // A slower success must never clear another request's newer cooldown.
+    if (previous && previous === sources.blocked.get(source.platform)) sources.blocked.delete(source.platform);
+    return result;
   } catch (error) {
     if (!(error instanceof SourceError) || error.category !== 'rate_limit') throw error;
-    const delay = error.retryAfter ?? 120;
-    const until = Math.max(sources.blocked.get(source.platform) ?? 0, Date.now() + delay * 1000);
-    sources.blocked.set(source.platform, until);
-    throw new SourceError('rate_limit', Math.ceil((until - Date.now()) / 1000));
+    const now = Date.now();
+    const current = sources.blocked.get(source.platform);
+    // Increase the wait only for successive throttled attempts, not parallel failures.
+    const fallbackSeconds = youtube && current && now - current.until < 3_600_000
+      ? (current.until > now ? current.fallbackSeconds : Math.min(3600, current.fallbackSeconds * 2))
+      : 120;
+    const delay = error.retryAfter ?? fallbackSeconds;
+    const until = Math.max(current?.until ?? 0, now + delay * 1000);
+    sources.blocked.set(source.platform, { until, fallbackSeconds });
+    throw new SourceError('rate_limit', Math.ceil((until - now) / 1000));
   }
 }
 
@@ -165,6 +176,11 @@ export async function inspectMedia(url: string) {
   if (hit) return hit.value;
   const inflight = sources.pending.get(source.url);
   if (inflight) return inflight;
+  // Allow a single YouTube analysis at a time on the shared free instance.
+  // Identical requests already share the pending promise above.
+  if (source.platform === 'youtube' && [...sources.pending.keys()].some(url => normalizeMediaUrl(url)?.platform === 'youtube')) {
+    throw new MediaBusyError('Another YouTube link is being checked. Try again shortly.');
+  }
   if (sources.pending.size >= 2) throw new MediaBusyError('The media analyzer is busy. Try again shortly.');
   const task = probeSource(source);
   sources.pending.set(source.url, task);
@@ -178,7 +194,8 @@ export async function inspectMedia(url: string) {
 }
 
 async function probeSource(source: MediaSource) {
-  const args = ['--skip-download', '--extractor-retries', '0', '--dump-single-json'];
+  const args = ['--skip-download', '--dump-single-json',
+    ...(source.platform === 'youtube' ? ['--retries', '0'] : ['--extractor-retries', '0'])];
   const deadline = Date.now() + 45_000;
   const json = await extract(source, args, 45_000).catch(async error => {
     // Only retry transient metadata failures once within the original budget.
