@@ -8,7 +8,7 @@ export interface GuideData {
   summary: string;
   category: 'Instagram' | 'YouTube' | 'Audio' | 'Tips';
   readTime: string;
-  publishedDate: string;
+  modifiedDate: string;
   sections: {
     heading: string;
     content: string[];
@@ -47,7 +47,7 @@ const articles: Story[] = [
     title: 'Save Instagram Videos on iPhone and Android',
     summary: 'Find an Instagram MP4 after a mobile download, move it from Files to Photos on iPhone and check the Downloads folder on Android before trying again.',
     sections: [
-      ['Use a standalone browser', 'Copy the public post link with Share. If an in-app browser hides download controls, open Downly in Safari or Chrome, paste the URL and choose Continue. Select MP4 and Download, then Download File.'],
+      ['Use a standalone browser', 'Copy the public post link with Share. If an in-app browser hides download controls, open Downly in Safari or Chrome, paste the URL and choose Continue. If an MP4 is available, select it, choose Download, then Download File.'],
       ['On iPhone', 'In Files, use Browse to check Downloads under iCloud Drive or On My iPhone. Your browser settings determine the location. Open the movie, tap Share and choose Save Video if the system offers it. Check Photos before deleting the file.'],
       ['On Android', 'Open Downloads from the browser menu or use the Files app. Sort by most recent. If the clip plays there but is missing from your gallery, check the gallery’s device folders or move a copy into Movies.'],
     ],
@@ -56,9 +56,9 @@ const articles: Story[] = [
   {
     slug: 'how-to-download-youtube-videos-in-mp4', category: 'YouTube', tool: 'youtube-mp4-downloader',
     title: 'How to Download a YouTube Video as an MP4',
-    summary: 'Follow a public YouTube link from the share menu to a playable MP4. Check both sound and picture, then troubleshoot a silent clip or an audio-only file.',
+    summary: 'Check whether a public YouTube link has a playable MP4. Test both sound and picture, then troubleshoot a silent clip or an audio-only file.',
     sections: [
-      ['Start with one video', 'Copy the link using Share under the video. Paste it into the MP4 tool and select Continue. Check the title and running time. If a whole playlist opens, copy the individual video link instead.'],
+      ['Start with one video', 'Copy the link using Share under the video. Paste it into the MP4 tool and select Continue. Check the Commons file type. For server formats, choose Try server instead and check the preview if available. If a whole playlist opens, copy the individual video link instead.'],
       ['Select a supported stream', 'Choose MP4 and inspect the dimensions. Larger versions may use separate audio and video streams. Leave the page open while those tracks are prepared. Once Download File appears, select it and wait for the browser to finish saving.'],
       ['Check the saved file', 'Open the local MP4. Jump forward a few seconds to check for motion and sound. If only sound plays, try another player before downloading again. If the original has no sound, changing the output resolution cannot create it.'],
     ],
@@ -89,7 +89,7 @@ const articles: Story[] = [
   {
     slug: 'how-to-download-youtube-shorts', category: 'YouTube', tool: 'youtube-shorts-downloader',
     title: 'How to Download YouTube Shorts to Your Phone',
-    summary: 'Save a YouTube Short as a vertical MP4, check its orientation and locate it on your phone. Fix common mistakes when copying a link from the Shorts feed.',
+    summary: 'Check a YouTube Short for an available vertical MP4, check its orientation and locate it on your phone. Fix common mistakes when copying a link from the Shorts feed.',
     sections: [
       ['Copy before you swipe', 'Pause on the Short you own or can save. Tap Share on that clip and copy the link. A channel’s Shorts tab points to a list. The link to one clip usually contains /shorts/ followed by an identifier.'],
       ['Check the preview', 'Paste the link into the Shorts tool and choose Continue. If the thumbnail is wrong, clear the field and copy the link again. Choose MP4 to keep the video. For a typical portrait clip the height exceeds the width.'],
@@ -112,8 +112,8 @@ const articles: Story[] = [
 
 export const GUIDES_DATA: Record<string, GuideData> = Object.fromEntries(
   articles.map(({slug, title, summary, sections, category, faq, tool}) => [slug, {
-    slug, title, h1: title, summary, metaDescription: summary, category,
-    publishedDate: slug === 'why-video-downloads-fail' ? '2026-12-29' : '2026-08-30',
+    slug, title, h1: title, summary: tool.startsWith('youtube') ? 'Most YouTube links have no downloadable match. Server conversions can be unavailable. '+summary : summary, metaDescription: summary, category,
+    modifiedDate: slug === 'why-video-downloads-fail' ? '2026-12-29' : '2027-01-01',
     readTime: '1 min read', relatedToolSlug: tool,
     sections: sections.map(([heading, text]) => ({ heading, content: [text] })),
     steps: category === 'Tips' ? undefined : SEO_TOOLS[tool].steps.map(step => ({

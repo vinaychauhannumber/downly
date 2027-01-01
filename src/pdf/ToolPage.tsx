@@ -9,8 +9,22 @@ import Workspace from './Workspace';
 import Editor from '@/app/pdf-editor/editor';
 
 export const toolMeta = (t: Tool) =>
-  pageMeta('/' + t.slug, t.slug === 'pdf-editor' ? 'Free PDF Editor Online' : t.name + ' Online',
-    t.description + ' ' + t.hint);
+  pageMeta(
+    '/' + t.slug,
+    t.slug === 'pdf-editor'
+      ? 'Free PDF Editor – Edit PDF Text Online'
+      : ((
+          {
+            'page-numbers': 'Add Page Numbers to PDF Online',
+            'pdf-forms': 'PDF Form Filler and Form Creator',
+            'jpg-to-pdf': 'JPG, PNG and WebP to PDF Converter',
+            'merge-pdf': 'Merge PDF Files Online',
+            'organize-pdf': 'Organize, Reorder and Delete PDF Pages',
+            'split-pdf': 'Split PDF and Extract Pages Online',
+          } as Record<string, string>
+        )[t.slug] ?? t.name + ' Online'),
+    t.description + ' ' + t.hint,
+  );
 export function ToolPage({ tool: t }: { tool: Tool }) {
   const mode = editorModes[t.slug],
     related = tools
@@ -18,6 +32,13 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
       .sort((a, b) => Number(b.group === t.group) - Number(a.group === t.group))
       .slice(0, 4);
   const [question, answer] = answers[t.slug];
+  const steps = [
+    t.slug === 'html-to-pdf'
+      ? 'Select HTML or paste the markup.'
+      : 'Choose the source file on your device.',
+    t.hint,
+    'Review the result and download your copy.',
+  ];
   const faq = [
     { question, answer },
     {
@@ -39,9 +60,16 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
           { name: 'PDF Tools', url: '/pdf-tools' },
           { name: t.name, url: '/' + t.slug },
         ]}
+        steps={steps.map((text, i) => ({
+          name: ['Choose input', t.name, 'Review output'][i],
+          text,
+        }))}
         faqItems={faq.slice(0, 1)}
       />
-      <div className="mx-auto w-full max-w-5xl px-5 pt-5 text-sm text-zinc-400">
+      <nav
+        aria-label="Breadcrumb"
+        className="mx-auto w-full max-w-5xl px-5 pt-5 text-sm text-zinc-400"
+      >
         {/* Full navigations leave the isolated tool policy. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="hover:text-white">
@@ -53,7 +81,7 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
           PDF Tools
         </a>{' '}
         / {t.name}
-      </div>
+      </nav>
       {mode ? (
         <Editor mode={mode} title={t.name} description={t.description} />
       ) : (
@@ -87,15 +115,9 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
           How to use {t.name}
         </h2>
         <ol className="list-inside list-decimal space-y-2">
-          <li>
-            Select your source{' '}
-            {t.slug === 'html-to-pdf'
-              ? 'HTML or paste the markup'
-              : 'file or drop it into the workspace'}
-            .
-          </li>
-          <li>{t.hint}</li>
-          <li>Review the result and download your copy.</li>
+          {steps.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
         </ol>
         <h2 id="faq" className="mb-3 mt-9 text-xl font-semibold text-white">
           Frequently asked questions

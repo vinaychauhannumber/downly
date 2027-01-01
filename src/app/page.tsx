@@ -7,8 +7,8 @@ import { Footer } from '@/components/Footer';
 import { StructuredData } from '@/components/StructuredData';
 import { Plus } from 'lucide-react';
 
-const description = 'Edit, merge and compress PDFs in your browser for free. Check YouTube links for public-domain copies or save supported Instagram videos with permission.';
-export const metadata = pageMeta('/', 'Free PDF Tools and Video Downloader', description);
+const description = 'Edit, merge and compress PDFs in your browser for free. Check YouTube links for public-domain copies or check availability for authorised Instagram videos.';
+export const metadata = pageMeta('/', 'Online Video Downloader & Free PDF Editor', description);
 
 const homepageFaqs = [
   {
@@ -27,6 +27,7 @@ const homepageFaqs = [
   },
   {
     question: 'Which links can I use?',
+    links: [{href:'/supported-sites',label:'Check supported sites'}],
     answer: 'Paste a public YouTube video, Short, Instagram Reel or video post. Private posts and videos that require a login are unavailable.',
   },
   {

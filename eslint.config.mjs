@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "public/pdfjs/**",
+    "bin/youtube-preflight.cjs",
     ".test-build/**",
     "next-env.d.ts",
   ]),

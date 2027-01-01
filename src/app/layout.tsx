@@ -17,15 +17,25 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://downly.co.uk'),
   title: 'Downly',
   verification: {
-    google: [
-      process.env.GOOGLE_SITE_VERIFICATION || 'NRgD68lehG4lWClUSrEkuVhLb4PIMPGbgfQNjRG_tDA',
-      'WZyuUj4wWtiSDlldFRo3N3ILai-f_lHeY7T8706_Lw4',
-    ],
-    other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : {},
+    google: process.env.GOOGLE_SITE_VERIFICATION?.trim()
+      ? process.env.GOOGLE_SITE_VERIFICATION.split(',')
+          .map((v) => v.trim())
+          .filter(Boolean)
+      : [
+          'NRgD68lehG4lWClUSrEkuVhLb4PIMPGbgfQNjRG_tDA',
+          'WZyuUj4wWtiSDlldFRo3N3ILai-f_lHeY7T8706_Lw4',
+        ],
+    other: process.env.BING_SITE_VERIFICATION
+      ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION }
+      : {},
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="en"

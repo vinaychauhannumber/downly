@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   images: {
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'img.youtube.com' },
       { protocol: 'https', hostname: 'i.ytimg.com' },
@@ -48,6 +49,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/privacy-policy',
+        destination: '/privacy',
+        permanent: true,
+      },
+      { source: '/terms-of-service', destination: '/terms', permanent: true },
+      { source: '/dmca', destination: '/copyright', permanent: true },
+      {
+        source: '/social-media-video-downloader',
+        destination: '/video-downloader',
+        permanent: true,
+      },
       {
         source: '/instagram-reels-downloader',
         destination: '/instagram-reel-downloader',
@@ -121,8 +134,20 @@ const nextConfig: NextConfig = {
         ],
       })),
       { source: '/api/:path*', headers: noIndex },
+      { source: '/downly-companion.zip', headers: noIndex },
       { source: '/indexnow.txt', headers: noIndex },
-      ...['url', 'video', 'jobId', 'search', 'q'].map((key) => ({
+      ...[
+        'url',
+        'video',
+        'jobId',
+        'file',
+        'token',
+        'result',
+        'download',
+        'pair',
+        'search',
+        'q',
+      ].map((key) => ({
         source: '/:path*',
         has: [{ type: 'query' as const, key }],
         headers: noIndex,

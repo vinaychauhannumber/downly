@@ -69,7 +69,8 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
         appUrl={`/guides/${guide.slug}`}
         breadcrumbs={breadcrumbs}
         faqItems={guide.faqs}
-        article={{ headline: guide.h1, datePublished: guide.publishedDate }}
+        steps={guide.steps}
+        article={{ headline: guide.h1, dateModified: guide.modifiedDate }}
       />
 
       <Header />
@@ -82,7 +83,7 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
         {/* Article Header */}
         <article className="max-w-4xl mx-auto px-4 pt-6 pb-20">
           <header className="space-y-4 mb-10 pb-8 border-b border-white/10">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-400 text-xs font-semibold uppercase">
                 {guide.category} Guide
               </span>
@@ -93,7 +94,7 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
               <span className="text-slate-600">•</span>
               <div className="flex items-center gap-1 text-xs text-slate-400">
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Published {guide.publishedDate}</span>
+                <span>By Downly · Updated {guide.modifiedDate}</span>
               </div>
             </div>
 

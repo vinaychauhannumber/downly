@@ -43,7 +43,7 @@ try {
       await nav.locator('[id$="-tools"]:visible a:visible').count(),
       33,
     );
-    await nav.locator('a[href="/pdf-editor"]:visible').click();
+    await nav.getByRole('link',{name:'Edit PDF',exact:true}).click();
     await p.getByText('Upload PDF File').waitFor();
     console.log('Navigation passed', width);
   }

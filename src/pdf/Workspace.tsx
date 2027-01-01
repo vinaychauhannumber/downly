@@ -1,6 +1,7 @@
 /* Local blob and data previews must never go through an image optimization server. */
 /* eslint-disable @next/next/no-img-element */
 'use client';
+import { track } from '@/lib/analytics';
 import { useHydrated } from './useHydrated';
 import { useEffect, useRef, useState } from 'react';
 import { UploadCloud, Camera, GripVertical } from 'lucide-react';
@@ -187,6 +188,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
     });
   }
   function process() {
+    track('tool_usage','pdf');
     void run('Starting ' + tool.name + '…', async (signal, progress) => {
       if (slug === 'translate-pdf' || options.method === 'Browser AI') {
         status('Checking local model availability…');
@@ -206,6 +208,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
       });
       signal.throwIfAborted();
       done(output);
+      track('pdf_result',tool.group===3?'conversion':'document');
     });
   }
   function change(key: string, value: string) {
@@ -851,7 +854,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
               <a
                 className={css.button + ' ' + css.primary}
                 href={url}
-                download={result.name}
+                onClick={()=>track('save_click','pdf')} download={result.name}
               >
                 Download {result.name}
               </a>

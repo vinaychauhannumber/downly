@@ -1,3 +1,4 @@
+import { Breadcrumbs } from '@/components/Breadcrumbs';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { StructuredData } from '@/components/StructuredData';
@@ -16,6 +17,7 @@ export default function Page() {
     <>
       <Header />
       <main className="bg-[#0e1011]">
+        <Breadcrumbs items={[{name:'PDF Tools',url:'/pdf-tools'}]} />
         <StructuredData
           items={tools.map(t => ({ name: t.name, url: '/' + t.slug }))}
           breadcrumbs={[{ name: 'PDF Tools', url: '/pdf-tools' }]}

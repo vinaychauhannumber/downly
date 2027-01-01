@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/analytics';
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { categories, tools } from './catalog';
@@ -29,6 +30,7 @@ export default function Dashboard() {
           className="w-full outline-none"
           placeholder="Search PDF tools..."
           value={text}
+          onBlur={()=>{if(text.trim()) track('tool_search',results.length?'results':'empty')}}
           onChange={(e) => search(e.target.value)}
         />
       </label>
