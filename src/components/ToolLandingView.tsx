@@ -36,6 +36,7 @@ interface ToolLandingViewProps {
 export function ToolLandingView({ tool }: ToolLandingViewProps) {
   const {
     url,
+    retryAt,
     setUrl,
     analyzing,
     waking,
@@ -133,7 +134,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
         {/* Downloader Section */}
         <UrlInput
           url={url}
-          setUrl={setUrl}
+          setUrl={setUrl} retryAt={retryAt}
           onAnalyze={analyzeUrl}
           analyzing={analyzing}
           waking={waking}

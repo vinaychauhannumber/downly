@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicVideo, receiveVideo } from '../.test-build/public-video.js';
+import { findPublicVideo, publicVideo, receiveVideo } from '../.test-build/public-video.js';
 
 const id = 'AbCdef12345';
 const credit = '<a href="https://www.youtube.com/watch?v=' + id + '">Source</a>';
@@ -36,4 +36,26 @@ test('browser checks exact byte count and published file checksum before saving'
   };
   assert.equal(await (await get('abc')).text(),'abc');
   for(const data of ['','ab','abcd','xyz'])await assert.rejects(get(data));
+});
+
+test('finds alternate YouTube credits sequentially and stops on a provider limit',async t=>{
+  const original=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=original;});
+  for(const prefix of ['youtu.be/', 'www.youtube.com/shorts/']){
+    const requests=[];
+    globalThis.fetch=async url=>{
+      const query=url.searchParams.get('geuquery');
+      requests.push(query);
+      if(query!==prefix+id) return Response.json({batchcomplete:''});
+      const page=fixture({Credit:credit.replace('www.youtube.com/watch?v=',prefix)});
+      return Response.json({query:{pages:{15:page}}});
+    };
+    assert.equal((await findPublicVideo(id,new AbortController().signal)).checksum,info.sha1);
+    assert.equal(requests[0],'www.youtube.com/watch?v='+id);
+    assert.equal(requests.at(-1),prefix+id);
+  }
+  let calls=0;
+  globalThis.fetch=async()=>{calls++;return new Response(null,{status:429});};
+  await assert.rejects(findPublicVideo(id,new AbortController().signal));
+  assert.equal(calls,1);
 });

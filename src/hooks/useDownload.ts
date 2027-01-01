@@ -45,15 +45,13 @@ function notifyHistoryChange() {
 
 export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQuality = '1080p') {
   const [url, setUrlValue] = useState('');
+  const [limits, setLimits] = useState({youtube: 0, instagram: 0});
+  const platform = normalizeMediaUrl(url)?.platform;
+  const retryAt = platform ? limits[platform] : 0;
   const [waking, setWaking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [publicCopy, setPublicCopy] = useState<PublicVideo | null>(null);
-  const setUrl = useCallback((value: string) => {
-    setPublicCopy(null);
-    setUrlValue(value);
-    setAnalyzeError(null);
-  }, []);
   const [metadata, setMetadata] = useState<MediaMetadata | null>(null);
 
   const [selectedFormat, setSelectedFormatState] = useState<MediaFormatType>('mp4');
@@ -70,6 +68,22 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     active.current = null;
   }, []);
   useEffect(() => stopActive, [stopActive]);
+
+  // Never leave a previous result or polling operation attached to a new URL.
+  const setUrl = useCallback((value: string) => {
+    stopActive();
+    setUrlValue(value);
+    setPublicCopy(null);
+    setAnalyzeError(null);
+    setAnalyzing(false);
+    setWaking(false);
+    setMetadata(null);
+    setJobId(null);
+    setJobProgress(null);
+    setProcessing(false);
+    setDownloadReady(false);
+    setProcessError(null);
+  }, [stopActive]);
 
   const newOperation = useCallback(() => {
     stopActive();
@@ -176,11 +190,21 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           }
           return;
         }
+        if (limits[source.platform] > Date.now()) {
+          setAnalyzeError('The source is still limiting requests. Please wait before retrying.');
+          return;
+        }
         const res = await requestAnalysis(source.url, controller.signal, () => setWaking(true));
 
         const data = await readApiResponse<{ data: MediaMetadata }>(res);
 
         if (!data.success) {
+          const seconds = Number(res.headers.get('Retry-After'));
+          if (data.error === 'rate_limit' && Number.isSafeInteger(seconds) && seconds > 0) {
+            const until = Date.now() + seconds * 1000;
+            setLimits(previous => ({ ...previous, [source.platform]: until }));
+            throw new Error('The source limited requests to Downly. No automatic retries will be made.');
+          }
           throw new Error(data.message || data.error || 'Failed to analyze URL');
         }
 
@@ -209,7 +233,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
         }
       }
     },
-    [url, newOperation, preferredFormat, preferredQuality]
+    [url, newOperation, preferredFormat, preferredQuality, limits]
   );
 
   // Sequential polling avoids overlapping requests and is aborted on reset/unmount.
@@ -217,6 +241,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     const signal = controller.signal;
     const deadline = Date.now() + 20 * 60 * 1000;
     let failures = 0;
+    let interval = 1000;
     while (!signal.aborted && Date.now() < deadline) {
       try {
         const res = await fetch(`/api/download/status/${currentJobId}`, { signal, cache: 'no-store', headers: { Accept: 'application/json' } });
@@ -229,11 +254,13 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           setProcessError(data.message || 'Error checking download status.');
           return;
         }
-        failures = 0;
         const job: JobProgress = data.job;
         if (!job || typeof job.status !== 'string') {
           throw new ApiResponseError(res.status, 'The media server returned an incomplete job status.');
         }
+        failures = 0;
+        // CPU-heavy conversions and queued jobs can take minutes on the free worker.
+        interval = job.status === 'transcoding' || job.status === 'queued' ? 4000 : 1500;
         setJobProgress(job);
         if (job.status === 'completed') {
           setProcessing(false);
@@ -264,7 +291,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       }
       await new Promise<void>(resolve => {
         const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
-        const timer = setTimeout(done, failures ? 3000 : 1000);
+        const timer = setTimeout(done, failures ? 3000 : interval);
         signal.addEventListener('abort', done, { once: true });
         if (signal.aborted) done();
       });
@@ -325,22 +352,11 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     }
   }, [metadata, processing, selectedFormat, selectedQuality, pollJobStatus, newOperation]);
 
-  const reset = useCallback(() => {
-    stopActive();
-    setAnalyzing(false);
-    setWaking(false);
-    setUrl('');
-    setMetadata(null);
-    setAnalyzeError(null);
-    setJobId(null);
-    setJobProgress(null);
-    setProcessing(false);
-    setDownloadReady(false);
-    setProcessError(null);
-  }, [stopActive, setUrl]);
+  const reset = useCallback(() => setUrl(''), [setUrl]);
 
   return {
     url,
+    retryAt,
     setUrl,
     analyzing,
     waking,

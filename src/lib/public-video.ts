@@ -54,10 +54,21 @@ export function publicVideo(page: CommonsEntry, id: string): PublicVideo | null 
 const direct = { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' } as const;
 export async function findPublicVideo(id: string, signal: AbortSignal) {
   if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) throw Error('Invalid video ID.');
+  // Commons indexes external links by their original spelling. Keep lookups
+  // sequential and stop at the first verified match or any provider failure.
+  for (const prefix of ['www.youtube.com/watch?v=', 'youtu.be/', 'www.youtube.com/shorts/']) {
+    signal.throwIfAborted();
+    const match = await lookupCredit(prefix + id, id, signal);
+    if (match) return match;
+  }
+  return null;
+}
+
+async function lookupCredit(query: string, id: string, signal: AbortSignal) {
   const api = new URL('https://commons.wikimedia.org/w/api.php');
   api.search = new URLSearchParams({
     action: 'query', generator: 'exturlusage', geunamespace: '6', geuprotocol: 'https',
-    geuquery: 'www.youtube.com/watch?v=' + id, geulimit: '10', prop: 'imageinfo',
+    geuquery: query, geulimit: '10', prop: 'imageinfo',
     iiprop: 'url|extmetadata|size|mime|sha1',
     iiextmetadatafilter: 'LicenseShortName|AttributionRequired|Restrictions|Copyrighted|License|Credit',
     format: 'json', origin: '*',

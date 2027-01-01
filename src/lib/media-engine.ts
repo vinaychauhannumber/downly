@@ -257,9 +257,11 @@ export async function prepareMp4(file: string) {
       return;
     }
     await runTool(FFMPEG_BIN, [
-      '-threads', '2', '-i', file, '-map', '0:V:0', '-map', '0:a:0',
+      '-threads', '1', '-filter_threads', '1', '-i', file, '-map', '0:V:0', '-map', '0:a:0',
       ...(tracks.video ? ['-c:v', 'copy'] : [
-        '-c:v', 'libx264', '-threads:v', '2', '-preset', 'veryfast', '-crf', '22',
+        '-c:v', 'libx264', '-threads:v', '1', '-preset', 'superfast',
+        // A short lookahead enables macroblock rate control without buffering many HD frames.
+        '-x264-params', 'rc-lookahead=4:mbtree=1', '-crf', '22',
         '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-pix_fmt', 'yuv420p',
       ]),
       ...(tracks.audio ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-ac', '2', '-b:a', '160k']),

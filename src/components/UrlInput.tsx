@@ -16,6 +16,7 @@ interface UrlInputProps {
   publicCopy: PublicVideo | null;
   checkCommons?: boolean;
   analyzing: boolean;
+  retryAt: number;
   waking: boolean;
   cancelAnalysis: () => void;
   error: string | null;
@@ -26,6 +27,7 @@ export function UrlInput({
   setUrl,
   onAnalyze,
   analyzing,
+  retryAt,
   waking,
   cancelAnalysis,
   error,
@@ -34,6 +36,22 @@ export function UrlInput({
 }: UrlInputProps) {
   const platform = detectPlatform(url);
   const source = normalizeMediaUrl(url);
+
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!retryAt) return;
+    const tick = () => {
+      const time = Date.now();
+      setNow(time);
+      if (time >= retryAt) clearInterval(timer);
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(timer);
+  }, [retryAt]);
+  const seconds = now ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
+  const commons = source?.platform === 'youtube' && checkCommons;
+  const blocked = !commons && seconds > 0;
 
   const input = useRef<HTMLInputElement>(null);
   const [hint, setHint] = useState('');
@@ -62,7 +80,7 @@ export function UrlInput({
         className="flex flex-col gap-3 sm:flex-row"
         onSubmit={event => {
           event.preventDefault();
-          if (!analyzing && url.trim()) onAnalyze();
+          if (!blocked && !analyzing && url.trim()) onAnalyze();
         }}
       >
         <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-white/20 bg-[#1c1e20] px-4 focus-within:border-emerald-300">
@@ -103,7 +121,7 @@ export function UrlInput({
             </button>
           )}
         </div>
-        <button type="submit" disabled={analyzing || !url.trim()}
+        <button type="submit" disabled={blocked || analyzing || !url.trim()}
           className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-emerald-300 px-6 font-semibold text-[#10231d] enabled:hover:bg-emerald-200 disabled:cursor-not-allowed disabled:bg-[#90d8bd]">
           {analyzing ? <>Checking link <Loader2 className="size-4 animate-spin" /></> :
             <>Continue <ArrowRight className="size-5" /></>}
@@ -117,10 +135,13 @@ export function UrlInput({
         </div>
       )}
       {error && <p role="alert" className="mt-3 break-words text-sm text-red-300">{error}</p>}
-      {source?.platform === 'youtube' && checkCommons && (
+      {seconds > 0 && <p className="mt-2 text-sm text-neutral-300">
+        Server retry available in {seconds} seconds.{commons && ' You can still use Continue to check for a public-domain copy.'}
+      </p>}
+      {commons && (
         <p className="mt-3 text-sm text-neutral-300">
           Continue checks this video ID on Wikimedia Commons for a public-domain copy up to 100 MB. No installation needed.
-          {' '}<button type="button" className="text-emerald-300 underline" disabled={analyzing}
+          {' '}<button type="button" className="text-emerald-300 underline" disabled={analyzing || seconds > 0}
             onClick={() => onAnalyze(undefined, true)}>Try server instead</button>
         </p>
       )}
