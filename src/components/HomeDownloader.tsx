@@ -20,6 +20,7 @@ import { Download, AlertTriangle } from 'lucide-react';
 export function HomeDownloader() {
   const {
     url,
+    retryAt,
     setUrl,
     analyzing,
     waking,
@@ -48,7 +49,7 @@ export function HomeDownloader() {
       {/* URL Input Bar */}
       <UrlInput
         url={url}
-        setUrl={setUrl}
+        setUrl={setUrl} retryAt={retryAt}
         onAnalyze={analyzeUrl}
         analyzing={analyzing}
         waking={waking}
