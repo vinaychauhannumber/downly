@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Download,
   FilePenLine,
+  Files,
   Film,
   LayoutGrid,
   Menu,
@@ -18,7 +19,8 @@ import styles from './Header.module.css';
 
 const links = [
   { href: '/#downloader', label: 'Video Downloader', icon: Film },
-  { href: '/pdf-tools', label: 'PDF Tools', icon: FilePenLine },
+  { href: '/pdf-editor', label: 'PDF Editor', icon: FilePenLine },
+  { href: '/pdf-tools', label: 'PDF Tools', icon: Files },
   { href: '/#tools', label: 'Tools', icon: LayoutGrid },
   { href: '/guides', label: 'Guides', icon: BookOpen },
   { href: '/#faq', label: 'FAQ', icon: CircleHelp },
@@ -66,7 +68,7 @@ export function Header() {
       ? '/' + (hash || '#downloader')
       : path.startsWith('/guides/')
         ? '/guides'
-        : tools.some((t) => '/' + t.slug === path)
+        : path !== '/pdf-editor' && tools.some((t) => '/' + t.slug === path)
           ? '/pdf-tools'
           : path;
 
