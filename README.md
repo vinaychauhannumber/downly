@@ -82,3 +82,25 @@ MIT (as documented by the original project).
 ## PDF editor
 
 [Browser-only PDF editing, OCR, build and testing](PDF_EDITOR.md)
+
+## Optional Downly Companion
+
+For permitted public YouTube videos, paste a link and choose **Use my computer**.
+Download the ZIP on a computer with Node 22+, FFmpeg and current yt-dlp with EJS
+on PATH. Unzip it, run `node downly.cjs` there and open the terminal link on
+that computer. Create a code, enter it on Downly and approve the exact video
+in the local window. Keep both tabs open. For phones on trusted Wi-Fi without
+multicast discovery, opt into private IPv4 sharing before creating the code.
+
+One MP4 per code, up to 720p and 100 MB. A local computer is required.
+No YouTube login, credentials, proxy or media relay. Provider restrictions
+still apply. The computer handles the video request. Render stores short-lived
+WebRTC signaling in memory for a single instance, with no database. A restart
+invalidates pending codes. The media file travels over a direct data channel.
+See [setup and cleanup](companion/README.txt).
+
+Run `npm run postinstall` after companion edits. For local verification use
+a production server on 127.0.0.1 port 3199 and run
+`TEST_VIDEO_URL="your permitted canonical YouTube watch URL" node tests/companion-live.mjs`.
+The test uses two Chrome processes, a fresh package extraction, the local
+signaling endpoint, and full audio and video decoding on both viewport sizes.

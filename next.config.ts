@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
       const cleanUrl = backendUrl.replace(/\/$/, '');
       return {
         beforeFiles: [
+          { source: '/api/pair', destination: cleanUrl + '/api/pair' },
           {
             source: '/api/health',
             destination: `${cleanUrl}/api/health`,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link as LinkIcon, Clipboard, X, ArrowRight, Loader2 } from 'lucide-react';
+import { ComputerDownload } from './ComputerDownload';
 import { normalizeMediaUrl } from '@/lib/media-policy';
 import { detectPlatform } from '@/lib/utils';
 import { YouTubeIcon, InstagramIcon } from './icons';
@@ -22,6 +23,7 @@ export function UrlInput({
   error,
 }: UrlInputProps) {
   const platform = detectPlatform(url);
+  const source = normalizeMediaUrl(url);
 
   const input = useRef<HTMLInputElement>(null);
   const [hint, setHint] = useState('');
@@ -99,7 +101,8 @@ export function UrlInput({
       </form>
       {hint && <p role="status" className="mt-3 text-sm text-neutral-300">{hint}</p>}
       {error && <p role="alert" className="mt-3 break-words text-sm text-red-300">{error}</p>}
-      {error && normalizeMediaUrl(url)?.platform === 'youtube' && (
+      {source?.platform === 'youtube' && <ComputerDownload key={source.id} url={source.url} />}
+      {error && source?.platform === 'youtube' && (
         <p className="mt-2 text-sm text-neutral-300">
           Your own upload? Open{' '}
           <a className="text-emerald-300 underline" href="https://studio.youtube.com/"
