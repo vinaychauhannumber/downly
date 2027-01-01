@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Downly Companion</title>
+<style>
+body{margin:10vh auto;background:#0a1016;color:#f1f6fb;font:17px/1.55 system-ui;max-width:32rem;padding:1rem}
+main{padding:1.7rem;border:1px solid #293940;border-radius:20px;background:#101a21}
+h1{font-size:1.6rem;margin:0}p{color:#bccdd7}output{font:600 clamp(15px,3vw,24px) monospace;color:#65edc4;overflow-wrap:anywhere}
+button{padding:12px 16px;border:0;border-radius:9px;background:#61e8bb;font-weight:650;cursor:pointer}button:disabled{opacity:.5}
+a{color:#65edc4}#source{display:block;overflow-wrap:anywhere;margin-bottom:1rem}#decline{background:#ccd8df}
+</style>
+<main>
+<h1>Downly Companion</h1>
+<p>On the same Wi-Fi, open Downly and select “Use my computer”. Enter this one-time code within three minutes.</p>
+<p><label><input id="lan" type="checkbox"> Include this computer’s private IPv4 address for phones that cannot discover it. Downly holds pairing details for up to 3 minutes.</label></p>
+<button id="begin">Create pairing code</button>
+<output id="code"></output>
+<p id="status" role="status">Keep both browsers open during the transfer.</p>
+<div id="review" hidden>Only approve videos you own or have permission to save.
+<a id="source" target="_blank" rel="noreferrer"></a>
+<button id="approve">Approve download</button> <button id="decline">Decline</button></div>
+<button id="again" hidden>Create new code</button>
+</main>
+<script src="/host.js"></script></html>
