@@ -17,10 +17,15 @@ try {
     waitUntil: 'domcontentloaded',
   });
   const input = page.getByPlaceholder('Paste video link');
+  let analyses = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/analyze') analyses++;
+  });
   await input.fill('invalid-link');
   scripts.resolve();
   await page.locator('#downloader button[type=submit]:enabled').click();
   await page.locator('#downloader [role=alert]').waitFor();
+  assert.equal(analyses, 0);
   await page.getByLabel('Clear link').click();
   assert.equal(await input.inputValue(), '');
   await page.locator('#downloader [role=alert]').waitFor({ state: 'hidden' });

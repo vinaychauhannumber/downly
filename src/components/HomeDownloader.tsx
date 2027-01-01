@@ -22,6 +22,8 @@ export function HomeDownloader() {
     url,
     setUrl,
     analyzing,
+    waking,
+    cancelAnalysis,
     analyzeError,
     publicCopy,
     metadata,
@@ -49,6 +51,8 @@ export function HomeDownloader() {
         setUrl={setUrl}
         onAnalyze={analyzeUrl}
         analyzing={analyzing}
+        waking={waking}
+        cancelAnalysis={cancelAnalysis}
         error={analyzeError}
         publicCopy={publicCopy}
       />

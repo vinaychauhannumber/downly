@@ -66,3 +66,66 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof TypeError) return 'Could not connect to the media server. Check your connection and try again.';
   return error instanceof Error ? error.message : fallback;
 }
+
+// A sleeping host can return HTML or plain text before the JSON API runs.
+// Only analysis is safe to repeat. Never retry a download POST or a source error.
+function startupLimit(response: Response) {
+  return response.status === 429 && (
+    response.headers.get('x-render-routing') === 'hibernate-rate-limited' ||
+    /^(text\/plain|text\/html)\b/i.test(response.headers.get('content-type') || '')
+  );
+}
+
+function waitForCheck(milliseconds: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
+    function abort() {
+      clearTimeout(timer);
+      reject(signal.reason);
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', abort);
+      resolve();
+    }, milliseconds);
+    signal.addEventListener('abort', abort, { once: true });
+  });
+}
+
+export async function requestAnalysis(url: string, signal: AbortSignal, waiting: () => void) {
+  const analyze = () => fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ url }),
+    signal,
+  });
+  let response = await analyze();
+  if (!startupLimit(response)) return response;
+  waiting();
+  const deadline = Date.now() + 120_000;
+  for (const seconds of [30, 60]) {
+    const hint = response.headers.get('retry-after');
+    const retryAt = hint && /^\d+$/.test(hint) ? Date.now() + Number(hint) * 1000 : Date.parse(hint || '');
+    const delay = Math.max(seconds * 1000, (retryAt || 0) - Date.now());
+    if (Date.now() + delay >= deadline) break;
+    await waitForCheck(delay, signal);
+    if (Date.now() >= deadline) break;
+    try {
+      response = await fetch('/api/health', {
+        cache: 'no-store',
+        signal: AbortSignal.any([signal, AbortSignal.timeout(deadline - Date.now())]),
+      });
+      if (startupLimit(response)) continue;
+      if (response.ok) {
+        const health = await response.json();
+        if (health?.success === true && health.service === 'downly' && health.status === 'reachable') {
+          signal.throwIfAborted();
+          return analyze();
+        }
+      }
+    } catch {
+      signal.throwIfAborted();
+    }
+    break;
+  }
+  throw new ApiResponseError(429, 'The media server is still unavailable. Your link is still in the field. Please try again later.');
+}

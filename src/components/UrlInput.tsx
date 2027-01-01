@@ -16,6 +16,8 @@ interface UrlInputProps {
   publicCopy: PublicVideo | null;
   checkCommons?: boolean;
   analyzing: boolean;
+  waking: boolean;
+  cancelAnalysis: () => void;
   error: string | null;
 }
 
@@ -24,6 +26,8 @@ export function UrlInput({
   setUrl,
   onAnalyze,
   analyzing,
+  waking,
+  cancelAnalysis,
   error,
   publicCopy,
   checkCommons = true,
@@ -106,6 +110,12 @@ export function UrlInput({
         </button>
       </form>
       {hint && <p role="status" className="mt-3 text-sm text-neutral-300">{hint}</p>}
+      {waking && (
+        <div className="mt-3 text-sm text-neutral-300">
+          <span role="status">Waiting for the media server. We’ll retry your link once when it’s ready.</span>{' '}
+          <button type="button" onClick={cancelAnalysis} className="text-emerald-300 underline">Cancel</button>
+        </div>
+      )}
       {error && <p role="alert" className="mt-3 break-words text-sm text-red-300">{error}</p>}
       {source?.platform === 'youtube' && checkCommons && (
         <p className="mt-3 text-sm text-neutral-300">

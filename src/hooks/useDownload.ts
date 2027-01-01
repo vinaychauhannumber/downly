@@ -10,7 +10,7 @@ import {
 import { normalizeMediaUrl } from '@/lib/media-policy';
 import { findPublicVideo, type PublicVideo } from '@/lib/public-video';
 import { track } from '@/lib/analytics';
-import { ApiResponseError, apiErrorMessage, readApiResponse } from '@/lib/api-response';
+import { ApiResponseError, apiErrorMessage, requestAnalysis, readApiResponse } from '@/lib/api-response';
 
 const STORAGE_KEY = 'downly_download_history_v1';
 
@@ -45,6 +45,7 @@ function notifyHistoryChange() {
 
 export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQuality = '1080p') {
   const [url, setUrlValue] = useState('');
+  const [waking, setWaking] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [publicCopy, setPublicCopy] = useState<PublicVideo | null>(null);
@@ -146,6 +147,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
 
       const controller = newOperation();
       setProcessing(false);
+      setWaking(false);
       setAnalyzing(true);
       setAnalyzeError(null);
       setPublicCopy(null);
@@ -157,7 +159,8 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
 
       try {
         const source = normalizeMediaUrl(targetUrl);
-        if (!serverOnly && source?.platform === 'youtube' && preferredFormat === 'mp4') {
+        if (!source) throw new Error('Paste a link to a single YouTube video, Instagram Reel or video post.');
+        if (!serverOnly && source.platform === 'youtube' && preferredFormat === 'mp4') {
           const timer = setTimeout(() => controller.abort('timeout'), 20000);
           try {
             const copy = await findPublicVideo(source.id, controller.signal);
@@ -173,12 +176,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           }
           return;
         }
-        const res = await fetch('/api/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ url: targetUrl }),
-          signal: controller.signal,
-        });
+        const res = await requestAnalysis(source.url, controller.signal, () => setWaking(true));
 
         const data = await readApiResponse<{ data: MediaMetadata }>(res);
 
@@ -205,7 +203,10 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           setAnalyzeError(errorMsg);
         }
       } finally {
-        if (!controller.signal.aborted) setAnalyzing(false);
+        if (active.current === controller) {
+          setWaking(false);
+          setAnalyzing(false);
+        }
       }
     },
     [url, newOperation, preferredFormat, preferredQuality]
@@ -327,6 +328,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
   const reset = useCallback(() => {
     stopActive();
     setAnalyzing(false);
+    setWaking(false);
     setUrl('');
     setMetadata(null);
     setAnalyzeError(null);
@@ -341,6 +343,12 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     url,
     setUrl,
     analyzing,
+    waking,
+    cancelAnalysis: () => {
+      stopActive();
+      setWaking(false);
+      setAnalyzing(false);
+    },
     analyzeError,
     publicCopy,
     metadata,

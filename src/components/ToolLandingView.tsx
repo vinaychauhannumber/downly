@@ -38,6 +38,8 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
     url,
     setUrl,
     analyzing,
+    waking,
+    cancelAnalysis,
     analyzeError,
     publicCopy,
     metadata,
@@ -133,6 +135,8 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
           setUrl={setUrl}
           onAnalyze={analyzeUrl}
           analyzing={analyzing}
+          waking={waking}
+          cancelAnalysis={cancelAnalysis}
           error={analyzeError}
           publicCopy={publicCopy}
           checkCommons={tool.defaultFormat !== 'mp3'}
