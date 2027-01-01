@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Link as LinkIcon, Clipboard, X, ArrowRight, Loader2 } from 'lucide-react';
+import { PublicVideoCard } from './PublicVideoCard';
+import type { PublicVideo } from '@/lib/public-video';
 import { ComputerDownload } from './ComputerDownload';
 import { normalizeMediaUrl } from '@/lib/media-policy';
 import { detectPlatform } from '@/lib/utils';
@@ -10,7 +12,9 @@ import { YouTubeIcon, InstagramIcon } from './icons';
 interface UrlInputProps {
   url: string;
   setUrl: (url: string) => void;
-  onAnalyze: (customUrl?: string) => void;
+  onAnalyze: (customUrl?: string, serverOnly?: boolean) => void;
+  publicCopy: PublicVideo | null;
+  checkCommons?: boolean;
   analyzing: boolean;
   error: string | null;
 }
@@ -21,6 +25,8 @@ export function UrlInput({
   onAnalyze,
   analyzing,
   error,
+  publicCopy,
+  checkCommons = true,
 }: UrlInputProps) {
   const platform = detectPlatform(url);
   const source = normalizeMediaUrl(url);
@@ -101,7 +107,15 @@ export function UrlInput({
       </form>
       {hint && <p role="status" className="mt-3 text-sm text-neutral-300">{hint}</p>}
       {error && <p role="alert" className="mt-3 break-words text-sm text-red-300">{error}</p>}
-      {source?.platform === 'youtube' && <ComputerDownload key={source.id} url={source.url} />}
+      {source?.platform === 'youtube' && checkCommons && (
+        <p className="mt-3 text-sm text-neutral-300">
+          Continue checks this video ID on Wikimedia Commons for a public-domain copy up to 100 MB. No installation needed.
+          {' '}<button type="button" className="text-emerald-300 underline" disabled={analyzing}
+            onClick={() => onAnalyze(undefined, true)}>Try server instead</button>
+        </p>
+      )}
+      {publicCopy && <PublicVideoCard key={publicCopy.checksum} video={publicCopy} />}
+      {source?.platform === 'youtube' && !publicCopy && <ComputerDownload key={source.id} url={source.url} />}
       {error && source?.platform === 'youtube' && (
         <p className="mt-2 text-sm text-neutral-300">
           Your own upload? Open{' '}

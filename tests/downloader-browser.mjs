@@ -28,7 +28,7 @@ try {
     status: 503, json: { error: 'provider_block', message: 'YouTube is unavailable.' },
   }));
   await input.fill('https://youtu.be/AbCdef12345');
-  await page.locator('#downloader button[type=submit]:enabled').click();
+  await page.getByRole('button', { name: 'Try server instead' }).click();
   const studio = page.getByRole('link', { name: 'YouTube Studio', exact: true });
   assert.equal(await studio.getAttribute('href'), 'https://studio.youtube.com/');
   await input.fill('https://instagram.com/reel/Example_1/');

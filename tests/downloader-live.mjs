@@ -19,7 +19,9 @@ try {
   await p.goto(origin);
   const root = p.locator('#downloader');
   await p.getByPlaceholder('Paste video link').fill(process.env.TEST_VIDEO_URL);
-  await root.locator('button[type=submit]:enabled').click();
+  const server = root.getByRole('button', { name: 'Try server instead' });
+  if (await server.count()) await server.click();
+  else await root.locator('button[type=submit]:enabled').click();
   async function ready(target) {
     const error = root
       .getByRole('alert')

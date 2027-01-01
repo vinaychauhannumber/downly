@@ -7,6 +7,8 @@ import {
   JobProgress,
   DownloadHistoryItem,
 } from '@/lib/types';
+import { normalizeMediaUrl } from '@/lib/media-policy';
+import { findPublicVideo, type PublicVideo } from '@/lib/public-video';
 import { track } from '@/lib/analytics';
 import { ApiResponseError, apiErrorMessage, readApiResponse } from '@/lib/api-response';
 
@@ -45,7 +47,9 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
   const [url, setUrlValue] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
+  const [publicCopy, setPublicCopy] = useState<PublicVideo | null>(null);
   const setUrl = useCallback((value: string) => {
+    setPublicCopy(null);
     setUrlValue(value);
     setAnalyzeError(null);
   }, []);
@@ -133,7 +137,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
 
   // Analyze URL Action
   const analyzeUrl = useCallback(
-    async (inputUrl?: string) => {
+    async (inputUrl?: string, serverOnly = false) => {
       const targetUrl = (inputUrl || url).trim();
       if (!targetUrl) {
         setAnalyzeError('Please enter a valid video or reel URL');
@@ -144,6 +148,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       setProcessing(false);
       setAnalyzing(true);
       setAnalyzeError(null);
+      setPublicCopy(null);
       setMetadata(null);
       setJobId(null);
       setJobProgress(null);
@@ -151,6 +156,23 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       setProcessError(null);
 
       try {
+        const source = normalizeMediaUrl(targetUrl);
+        if (!serverOnly && source?.platform === 'youtube' && preferredFormat === 'mp4') {
+          const timer = setTimeout(() => controller.abort('timeout'), 20000);
+          try {
+            const copy = await findPublicVideo(source.id, controller.signal);
+            if (controller.signal.aborted) return;
+            if (copy) setPublicCopy(copy);
+            else setAnalyzeError('No matching public-domain video was found on Wikimedia Commons within the 100 MB limit.');
+          } catch {
+            if (!controller.signal.aborted || controller.signal.reason === 'timeout')
+              setAnalyzeError('Wikimedia Commons is unavailable. Please try again later.');
+          } finally {
+            clearTimeout(timer);
+            if (active.current === controller) setAnalyzing(false);
+          }
+          return;
+        }
         const res = await fetch('/api/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -320,6 +342,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     setUrl,
     analyzing,
     analyzeError,
+    publicCopy,
     metadata,
     selectedFormat,
     setSelectedFormat,
