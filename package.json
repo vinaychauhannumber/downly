@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --target es2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --outDir .test-build src/lib/public-video.ts src/lib/pairing.ts src/lib/local-peer.ts src/lib/media-worker.ts src/lib/validators.ts src/lib/api-response.ts && node --test tests/*.test.mjs",
+    "test": "tsc --target es2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --outDir .test-build src/lib/analytics.ts src/lib/public-video.ts src/lib/pairing.ts src/lib/local-peer.ts src/lib/media-worker.ts src/lib/validators.ts src/lib/api-response.ts && node --test tests/*.test.mjs",
     "postinstall": "node scripts/pdf-assets.mjs && node scripts/build-companion.mjs",
     "test:pdf-browser": "node tests/pdf-browser.mjs",
     "test:pdf-platform": "node tests/pdf-platform.mjs"

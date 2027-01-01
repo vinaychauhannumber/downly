@@ -1,3 +1,5 @@
+import { Resource } from '@/components/Resource';
+import { hubs } from '@/lib/resources';
 import { tools, bySlug } from '@/pdf/catalog';
 import { ToolPage as PDFPage, toolMeta } from '@/pdf/ToolPage';
 import Link from 'next/link';
@@ -20,13 +22,14 @@ export function generateStaticParams() {
   return [
     ...tools.filter((t) => t.slug !== 'pdf-editor').map((t) => t.slug),
     ...Object.keys(SEO_TOOLS),
-    ...Object.keys(INFO),
+    ...Object.keys(INFO), ...Object.keys(hubs),
   ].map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const toolPage = bySlug(slug);
+  if (Object.hasOwn(hubs,slug)) return pageMeta('/'+slug,hubs[slug][1],hubs[slug][2]);
   if (toolPage) return toolMeta(toolPage);
   if (Object.hasOwn(INFO, slug))
     return pageMeta('/' + slug, INFO[slug].title, INFO[slug].description);
@@ -38,6 +41,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ToolPage({ params }: PageProps) {
   const { slug } = await params;
   const toolPage = bySlug(slug);
+  if (Object.hasOwn(hubs,slug)) return <Resource slug={slug}/>;
   if (toolPage) return <PDFPage tool={toolPage} />;
   if (Object.hasOwn(SEO_TOOLS, slug))
     return <ToolLandingView tool={SEO_TOOLS[slug]} />;

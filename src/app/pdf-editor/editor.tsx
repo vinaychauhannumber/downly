@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/analytics';
 import { useHydrated } from '@/pdf/useHydrated';
 import { processPDF, recognize } from './local';
 import { useState, useRef, useEffect } from 'react';
@@ -413,6 +414,7 @@ export default function Editor({
       if (result) URL.revokeObjectURL(result);
       whole(list === pages);
       output(URL.createObjectURL(blob));
+      track('pdf_edit','export');
     });
   }
   function checkpoint() {
@@ -740,7 +742,7 @@ export default function Editor({
                 href={result}
                 download={fileName}
                 onClick={() => {
-                  if (fullExport) mark(false);
+                  track('save_click','pdf'); if (fullExport) mark(false);
                 }}
               >
                 Download PDF

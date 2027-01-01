@@ -95,6 +95,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
         appDescription={tool.metaDescription}
         appUrl={`/${tool.slug}`}
         breadcrumbs={breadcrumbs}
+        steps={tool.steps.map(s=>({name:s.title,text:s.description}))}
         faqItems={tool.faqs.slice(0, 1)}
       />
 
@@ -218,7 +219,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
               How to Use {tool.h1}
             </h2>
             <p className="text-sm text-slate-400">
-              Download your media in three simple steps
+              Check a link and save an available file
             </p>
           </div>
 
@@ -263,7 +264,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
               Supported Formats & Quality Specifications
             </h2>
             <p className="text-xs text-slate-400">
-              Standards compliant H.264 video and MP3 audio encoding
+              Server options depend on source access. <Link className="text-emerald-300 underline" href="/supported-sites">Check supported links and limits</Link>
             </p>
           </div>
 

@@ -1,3 +1,4 @@
+import { reviewedTools } from '../lib/review';
 export const categories = [
   'Workflows',
   'Organize PDF',
@@ -242,7 +243,7 @@ const entries: [string, string, number, string, string][] = [
     'Order your steps. Merge goes first and protection last. Passwords are never stored in recipes.',
   ],
 ];
-export const tools = entries.map(
+export const tools = entries.filter(([slug])=>reviewedTools.has(slug)).map(
   ([slug, name, group, description, hint], index) => ({
     slug,
     name,

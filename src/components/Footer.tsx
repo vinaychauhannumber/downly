@@ -15,6 +15,7 @@ export function Footer() {
           </nav>
         </details>
         <nav aria-label="Site information" className="flex flex-wrap gap-x-5 gap-y-2 pt-5">
+          {Object.entries({'all-tools':'All tools','supported-sites':'Supported sites',blog:'Blog',faq:'FAQ',help:'Help',sitemap:'Site map'}).map(([slug,name])=><Link prefetch={false} key={slug} href={'/'+slug} className="hover:text-white">{name}</Link>)}
           {Object.entries(INFO).map(([slug, item]) => (
             <Link prefetch={false} key={slug} href={'/' + slug} className="hover:text-white">{item.label}</Link>
           ))}

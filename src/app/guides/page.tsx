@@ -85,7 +85,7 @@ export default function GuidesIndexPage() {
 
                 <div className="pt-6 border-t border-white/5 mt-6 flex items-center justify-between">
                   <span className="text-[11px] text-slate-500 font-mono">
-                    Published {guide.publishedDate}
+                    Updated {guide.modifiedDate}
                   </span>
 
                   <Link

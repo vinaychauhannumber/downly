@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/analytics';
 
 import React from 'react';
 import { JobProgress, MediaMetadata } from '@/lib/types';
@@ -69,7 +70,7 @@ export function DownloadResult({
       <div className="flex flex-col sm:flex-row gap-3">
         {/* Direct Download Button with double trigger protection */}
         <a
-          href={downloadUrl}
+          onClick={()=>track('save_click','server')} href={downloadUrl}
           download={fileName}
           className="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 shadow-lg shadow-cyan-500/25 transition-all duration-200 active:scale-95 cursor-pointer text-center"
         >
@@ -79,7 +80,7 @@ export function DownloadResult({
 
         {/* Alternative direct link for restricted webview browsers */}
         <a
-          href={downloadUrl}
+          onClick={()=>track('save_click','server')} href={downloadUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-xl text-xs font-medium text-slate-400 hover:text-white bg-slate-900 border border-slate-800 hover:border-slate-700 transition-colors"
