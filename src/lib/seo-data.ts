@@ -168,7 +168,9 @@ export const SEO_TOOLS: Record<string, SeoToolData> = Object.fromEntries(
       intro: { heading: item.heading, paragraphs: [item.detail] },
       steps: [
         { title: 'Copy the link', description: item.copy },
-        { title: 'Paste and continue', description: 'Paste the link into the field above and select Continue to check available formats.' },
+        { title: 'Paste and continue', description: instagram || audio
+          ? 'Paste the link into the field above and select Continue to check available formats.'
+          : 'Continue checks YouTube links for a matching public-domain file on Wikimedia Commons. Select Prepare download to save a match in its original format. For MP4 options, select Try server instead.' },
         { title: 'Choose and download', description: item.choose + ' Select Download, then Download File when ready.' },
       ],
       formatSpecs: [

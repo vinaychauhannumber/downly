@@ -310,7 +310,7 @@ export function ToolLandingView({ tool }: ToolLandingViewProps) {
         </section>
 
         {/* FAQ Section */}
-        <section className="max-w-3xl mx-auto px-4 py-16">
+        <section id="faq" className="max-w-3xl mx-auto px-4 py-16">
           <div className="text-center space-y-2 mb-8">
             <h2 className="text-2xl sm:text-3xl font-bold text-white">
               Frequently Asked Questions

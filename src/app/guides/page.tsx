@@ -25,6 +25,7 @@ export default function GuidesIndexPage() {
         appDescription="Step-by-step tutorials on video downloading and audio conversion."
         appUrl="/guides"
         breadcrumbs={breadcrumbs}
+        items={guides.map(g => ({ name: g.h1, url: '/guides/' + g.slug }))}
       />
 
       <Header />

@@ -178,7 +178,7 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
 
             {/* FAQs */}
             {guide.faqs.length > 0 && (
-              <section className="space-y-4 pt-6 border-t border-white/10">
+              <section id="faq" className="space-y-4 pt-6 border-t border-white/10">
                 <h2 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
                   <HelpCircle className="w-5 h-5 text-cyan-400" />
                   <span>Frequently Asked Questions</span>

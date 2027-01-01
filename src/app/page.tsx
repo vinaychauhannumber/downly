@@ -7,17 +7,31 @@ import { Footer } from '@/components/Footer';
 import { StructuredData } from '@/components/StructuredData';
 import { Plus } from 'lucide-react';
 
-const description = 'Download public Instagram Reels, YouTube Shorts and videos online. Paste a video link, choose MP4 or MP3 and save the file on your phone or computer.';
-export const metadata = pageMeta('/', 'Instagram and YouTube Video Downloader Online', description);
+const description = 'Edit, merge and compress PDFs in your browser for free. Check YouTube links for public-domain copies or save supported Instagram videos with permission.';
+export const metadata = pageMeta('/', 'Free PDF Tools and Video Downloader', description);
 
 const homepageFaqs = [
+  {
+    question: 'What is Downly?',
+    answer: 'Downly is a free website for working with PDFs and saving supported videos. It runs in your browser without a Downly account.',
+    links: [{ href: '/pdf-tools', label: 'Browse PDF tools' }],
+  },
+  {
+    question: 'How do I edit a PDF without uploading it to a server?',
+    answer: 'Open PDF Editor, choose a file on your device, select the text you want to change and download the edited copy. Downly processes your PDF in this browser. If the text is part of a scanned image, run OCR first and review the recognized words.',
+    links: [{ href: '/pdf-editor', label: 'PDF Editor' }, { href: '/ocr-pdf', label: 'OCR for scanned PDFs' }],
+  },
+  {
+    question: 'Can Downly download every YouTube video?',
+    answer: 'No. Continue checks Wikimedia Commons for a public-domain copy that credits the same YouTube video. For a match up to 100 MB, select Prepare download and save the verified file in its listed format. The separate server option depends on source availability.',
+  },
   {
     question: 'Which links can I use?',
     answer: 'Paste a public YouTube video, Short, Instagram Reel or video post. Private posts and videos that require a login are unavailable.',
   },
   {
     question: 'How do I save just the audio?',
-    answer: 'Paste the link and select Continue. Choose MP3, pick a bitrate and download the file.',
+    answer: 'For a YouTube link, select Try server instead. If audio is available, choose MP3, pick a bitrate and download the file.',
   },
   {
     question: 'Why is 1080p sometimes missing?',
@@ -33,7 +47,7 @@ const homepageFaqs = [
       { href: '/guides/how-to-download-youtube-shorts', label: 'Shorts guide' },
     ],
     question: 'How do I download Instagram Reels and YouTube Shorts?',
-    answer: 'Open the Reel or Short, use Share to copy its link and paste it above. Select Continue, choose an available MP4 size and select Download. When processing finishes, choose Download File.',
+    answer: 'Open the Reel or Short, use Share to copy its link and paste it above. Select Continue and follow the available download options. For a public-domain match, check the source, format and license before saving.',
   },
   {
     question: 'Can I use Downly on a phone or laptop?',
@@ -46,7 +60,7 @@ const homepageFaqs = [
   },
   {
     question: 'Does Downly keep my links?',
-    answer: 'The server processes your URL. This browser keeps up to 15 completed jobs in local history. Clear History removes those entries. Temporary file links expire after 30 minutes.',
+    answer: 'The public-domain lookup sends the YouTube video ID to Wikimedia Commons. Server downloads send your URL to Downly. This browser keeps up to 15 completed jobs in local history. Clear History removes those entries. Temporary file links expire after 30 minutes.',
   },
   {
     question: 'Which videos may I download?',
@@ -72,7 +86,7 @@ export default function HomePage() {
               Video downloader
             </h1>
             <p className="mx-auto mt-3 max-w-lg text-base text-neutral-400 sm:text-lg">
-              Save a <Link prefetch={false} href="/youtube-video-downloader" className="hover:underline">YouTube</Link> or <Link prefetch={false} href="/instagram-video-downloader" className="hover:underline">Instagram video</Link> as MP4 or MP3.
+              Check a <Link prefetch={false} href="/youtube-video-downloader" className="hover:underline">YouTube</Link> or <Link prefetch={false} href="/instagram-video-downloader" className="hover:underline">Instagram video</Link> link for available downloads.
             </p>
           </div>
           <HomeDownloader />
