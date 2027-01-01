@@ -1,9 +1,11 @@
 export const INFO: Record<string, {label: string; title: string; description: string; sections: [string,string][]}> = {
   about: {
-    label: 'About', title: 'About Downly and the Supported Video Platforms',
-    description: 'Learn what Downly does with a public Instagram or YouTube link, which video and audio files it can prepare and what limits apply to the downloader.',
+    label: 'About', title: 'About Downly, PDF Tools and Video Downloads',
+    description: 'Learn how Downly processes PDFs in your browser, checks video links and finds public-domain copies on Wikimedia Commons.',
     sections: [
-      ['What Downly does', 'Downly is a free browser tool for saving a single public YouTube video, Short, Instagram Reel or video post as MP4 or MP3 when supported. You do not need a Downly account.'],
+      ['What Downly does', 'Downly is a free collection of browser tools for PDF documents and supported video downloads. You do not need a Downly account.'],
+      ['PDF tools', 'Edit existing text, recognize scanned words with OCR, merge files or convert documents. Your PDF stays on your device. Some tools download language data before they run.'],
+      ['Video sources', 'For YouTube video links, Downly checks the credit, license and file details of copies on Wikimedia Commons. It verifies the file size and checksum before saving. Check the linked source page for the original credits. Server downloads for YouTube and Instagram depend on platform access.'],
       ['What it cannot do', 'Downly cannot unlock private media, save entire playlists or restore quality lost during an upload. Availability depends on source access and processing capacity.'],
       ['Independence', 'Downly is independent and is not affiliated with or endorsed by Instagram, Meta, Google or YouTube.'],
     ],
@@ -20,7 +22,7 @@ export const INFO: Record<string, {label: string; title: string; description: st
     label: 'Privacy', title: 'Privacy, Temporary Files and Download History',
     description: 'See how Downly processes submitted video URLs, temporary media and local download history. Learn what clearing history removes and how to manage browser data.',
     sections: [
-      ['Submitted links', 'Your browser sends the URL to the service for analysis and file preparation. The worker requests media from the source platform. Hosting and network providers may process IP addresses, request metadata and diagnostic logs. Never submit confidential links.'],
+      ['Submitted links', 'For a public-domain search, your browser sends the YouTube ID to Wikimedia Commons and retrieves matching files from Wikimedia. Server downloads send the URL to Downly for analysis and file preparation. The worker requests media from the source platform. Hosting and network providers may process IP addresses, request metadata and diagnostic logs. Never submit confidential links.'],
       ['History on this device', 'Downly keeps up to 15 recent completed jobs in browser local storage, including source links, titles, thumbnails, formats and filenames. Select Clear History or clear site data to remove them. This does not delete files you saved or erase server logs.'],
       ['Temporary files', 'A completed job link expires after 30 minutes. Cleanup runs separately. Anyone with a working file link may be able to retrieve the file before expiry. Keep that link private.'],
       ['Third parties', 'Loading previews may contact the source image host. Downly is non-commercial and does not serve ads. PDF tools run locally. Language models can download from Hugging Face and URL import contacts Wikipedia. Those services see your network request, not your uploaded PDF. Optional analytics events describe format choices and processing outcomes. They exclude pasted links and titles. Use browser controls to manage stored data.'],

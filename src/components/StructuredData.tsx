@@ -8,29 +8,60 @@ interface Props {
   faqItems?: {question: string; answer: string}[];
   article?: {headline: string; datePublished: string};
   application?: boolean;
+  productivity?: boolean;
+  items?: { name: string; url: string }[];
 }
 
-export function StructuredData({ appName, appDescription, appUrl, breadcrumbs, faqItems, article, application }: Props) {
+export function StructuredData(props: Props) {
+  const { appName, appDescription, appUrl, breadcrumbs, faqItems, article, application, productivity, items } = props;
   const url = absolute(appUrl);
-  const graph: Record<string, unknown>[] = [];
-  if (appUrl === '/') graph.push({ '@type': 'WebSite', name: 'Downly', url, inLanguage: 'en' });
+  const site = { '@id': absolute('/#website') };
+  const publisher = { '@id': absolute('/#organization') };
+  const page = { '@id': url + '#page' };
+  const graph: Record<string, unknown>[] = [
+    {
+      ...publisher, '@type': 'Organization', name: 'Downly',
+      url: absolute('/'), logo: absolute('/favicon.svg'),
+    },
+    {
+      ...site, '@type': 'WebSite', name: 'Downly', url: absolute('/'),
+      inLanguage: 'en', publisher,
+    },
+    {
+      ...page, '@type': items ? 'CollectionPage' : appUrl === '/about' ? 'AboutPage'
+        : appUrl === '/contact' ? 'ContactPage' : 'WebPage',
+      url, name: appName, description: appDescription, inLanguage: 'en',
+      isPartOf: site, publisher,
+      breadcrumb: breadcrumbs && { '@id': url + '#breadcrumbs' },
+      mainEntity: (items || article || application) ? { '@id': url + '#main' } : undefined,
+      hasPart: faqItems?.length ? { '@id': url + '#faq' } : undefined,
+    },
+  ];
+  if (items) graph.push({
+    '@type': 'ItemList', '@id': url + '#main', name: appName, numberOfItems: items.length,
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem', position: index + 1, name: item.name, url: absolute(item.url),
+    })),
+  });
   if (application) graph.push({
-    '@type': 'WebApplication', name: appName, description: appDescription, url,
-    applicationCategory: 'MultimediaApplication', operatingSystem: 'Any',
+    '@type': 'WebApplication', '@id': url + '#main', name: appName, description: appDescription, url,
+    applicationCategory: productivity ? 'ProductivityApplication' : 'MultimediaApplication',
+    operatingSystem: 'Any', publisher, mainEntityOfPage: page,
     browserRequirements: 'JavaScript enabled', isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'GBP' },
   });
   if (breadcrumbs) graph.push({
-    '@type': 'BreadcrumbList',
+    '@type': 'BreadcrumbList', '@id': url + '#breadcrumbs',
     itemListElement: [{ name: 'Home', url: '/' }, ...breadcrumbs].map((item, i) => ({
       '@type': 'ListItem', position: i + 1, name: item.name, item: absolute(item.url),
     })),
   });
   if (article) graph.push({
-    '@type': 'Article', ...article, description: appDescription, mainEntityOfPage: url,
+    '@type': 'Article', '@id': url + '#main', ...article, description: appDescription, mainEntityOfPage: page, publisher,
     image: shareImage, inLanguage: 'en',
   });
   if (faqItems?.length) graph.push({
-    '@type': 'FAQPage',
+    '@type': 'FAQPage', '@id': url + '#faq', isPartOf: page,
     mainEntity: faqItems.map(({ question, answer }) => ({
       '@type': 'Question', name: question, acceptedAnswer: { '@type': 'Answer', text: answer },
     })),

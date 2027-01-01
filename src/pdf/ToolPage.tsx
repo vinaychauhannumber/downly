@@ -4,22 +4,22 @@ import { StructuredData } from '@/components/StructuredData';
 import { pageMeta } from '@/lib/site-config';
 import { Badge, Cards } from './Cards';
 import { tools, editorModes, type Tool } from './catalog';
+import { answers } from './answers';
 import Workspace from './Workspace';
 import Editor from '@/app/pdf-editor/editor';
 
 export const toolMeta = (t: Tool) =>
-  pageMeta('/' + t.slug, t.name + ' Online', t.description + ' ' + t.hint);
+  pageMeta('/' + t.slug, t.slug === 'pdf-editor' ? 'Free PDF Editor Online' : t.name + ' Online',
+    t.description + ' ' + t.hint);
 export function ToolPage({ tool: t }: { tool: Tool }) {
   const mode = editorModes[t.slug],
     related = tools
       .filter((x) => x.slug !== t.slug)
       .sort((a, b) => Number(b.group === t.group) - Number(a.group === t.group))
       .slice(0, 4);
+  const [question, answer] = answers[t.slug];
   const faq = [
-    {
-      question: 'How can I get the best result with ' + t.name + '?',
-      answer: t.hint,
-    },
+    { question, answer },
     {
       question: 'Where is my file processed?',
       answer:
@@ -31,6 +31,7 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
       <Header />
       <StructuredData
         application
+        productivity
         appName={t.name}
         appDescription={t.description}
         appUrl={'/' + t.slug}
@@ -38,7 +39,7 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
           { name: 'PDF Tools', url: '/pdf-tools' },
           { name: t.name, url: '/' + t.slug },
         ]}
-        faqItems={faq}
+        faqItems={faq.slice(0, 1)}
       />
       <div className="mx-auto w-full max-w-5xl px-5 pt-5 text-sm text-zinc-400">
         {/* Full navigations leave the isolated tool policy. */}
@@ -96,7 +97,7 @@ export function ToolPage({ tool: t }: { tool: Tool }) {
           <li>{t.hint}</li>
           <li>Review the result and download your copy.</li>
         </ol>
-        <h2 className="mb-3 mt-9 text-xl font-semibold text-white">
+        <h2 id="faq" className="mb-3 mt-9 text-xl font-semibold text-white">
           Frequently asked questions
         </h2>
         {faq.map((f) => (
