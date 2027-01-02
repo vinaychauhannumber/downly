@@ -1,8 +1,9 @@
+import { observe } from '@/lib/observability';
 import { PairingRooms } from '@/lib/pairing';
 import { throttle, readBody } from '@/lib/api-guard';
 
 const rooms = new PairingRooms();
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const reply = (status: number, sdp?: string) =>
     Response.json({ sdp }, { status, headers: { 'Cache-Control': 'no-store' } });
   const limited = throttle(request, 'pair');
@@ -12,3 +13,5 @@ export async function POST(request: Request) {
   const result = rooms.exchange(body);
   return reply(result.status, result.sdp);
 }
+
+export const POST = observe('/api/pair', handle);

@@ -43,7 +43,8 @@ export async function readApiResponse<T extends object>(response: Response): Pro
   let payload: unknown;
   try {
     payload = await response.json();
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") throw error;
     throw unexpectedResponse(response);
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -63,6 +64,7 @@ export async function readApiResponse<T extends object>(response: Response): Pro
 
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiResponseError) return error.message;
+  if (error instanceof Error && error.name === 'TimeoutError') return 'The media server took too long to respond. Please try again later.';
   if (error instanceof TypeError) return 'Could not connect to the media server. Check your connection and try again.';
   return error instanceof Error ? error.message : fallback;
 }
@@ -96,7 +98,7 @@ export async function requestAnalysis(url: string, signal: AbortSignal, waiting:
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ url }),
-    signal,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(70000)]),
   });
   let response = await analyze();
   if (!startupLimit(response)) return response;

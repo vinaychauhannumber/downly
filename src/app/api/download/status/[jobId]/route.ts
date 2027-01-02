@@ -1,9 +1,10 @@
+import { observe } from '@/lib/observability';
 import { NextRequest, NextResponse } from 'next/server';
 import { isJobId } from '@/lib/media-policy';
 import { authorizedJob } from '@/lib/job-access';
 import { throttle } from '@/lib/api-guard';
 
-export async function GET(
+async function handle(
   req: NextRequest,
   context: { params: Promise<{ jobId: string }> }
 ) {
@@ -49,3 +50,5 @@ export async function GET(
     return NextResponse.json({ error: 'Could not fetch job status' }, { status: 500 });
   }
 }
+
+export const GET = observe('/api/download/status/[jobId]', handle);

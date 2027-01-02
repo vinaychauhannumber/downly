@@ -41,7 +41,7 @@ export function throttle(request: Request, route: keyof typeof budgets) {
 }
 
 // Enforce the byte cap even for chunked requests without Content-Length.
-export async function readBody(request: Request, limit = 4096) {
+export async function readBody(request: Request, limit = 4096, timeoutMs = 10000) {
   const reject = (status: number, error: string) =>
     Response.json(
       { error },
@@ -58,14 +58,18 @@ export async function readBody(request: Request, limit = 4096) {
     return reject(413, 'Payload too large');
   const reader = request.body?.getReader();
   if (!reader) return reject(400, 'Missing body');
+  let expired = false;
+  const cancel = () => { void reader.cancel().catch(() => {}); };
+  const timer = setTimeout(() => { expired = true; cancel(); }, timeoutMs);
   try {
     const bytes = new Uint8Array(limit);
     let offset = 0;
     for (;;) {
       const { value, done } = await reader.read();
+      if (expired) return reject(408, 'Request body timed out');
       if (done) break;
       if (offset + value.length > limit) {
-        await reader.cancel();
+        cancel();
         return reject(413, 'Payload too large');
       }
       bytes.set(value, offset);
@@ -81,6 +85,7 @@ export async function readBody(request: Request, limit = 4096) {
   } catch {
     return reject(400, 'Invalid JSON');
   } finally {
+    clearTimeout(timer);
     reader.releaseLock();
   }
   return reject(400, 'Expected an object');
