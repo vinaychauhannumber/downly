@@ -77,6 +77,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
     [options, setOptions] = useState<Settings>(defaults),
     [corners, adjust] = useState<Point[]>([]),
     [logo, setLogo] = useState<File>();
+  const [pendingFiles, stageFiles] = useState<File[]>([]);
   const [busy, status] = useState(''),
     [error, fail] = useState(''),
     [result, done] = useState<Output>(),
@@ -162,11 +163,14 @@ export default function Workspace({ tool }: { tool: Tool }) {
     } finally {
       clearTimeout(timer);
       job.current = null;
+      stageFiles([]);
       status('');
     }
   }
   function add(incoming: File[]) {
-    if (!incoming.length || busy) return;
+    if (!incoming.length || busy || job.current) return;
+    // Show the selection immediately. Only validated files can enter the workspace.
+    stageFiles(incoming);
     void run('Checking files…', async (signal, report) => {
       const next = multi ? [...files, ...incoming] : incoming;
       ensure(multi || next.length === 1, 'Choose one file.');
@@ -800,7 +804,17 @@ export default function Workspace({ tool }: { tool: Tool }) {
         </>
       )}
       {busy && (
-        <section role="status">
+        <section role="status" className="min-h-56">
+          {pendingFiles.length > 0 && (
+            <ul aria-label="Selected files" className="mb-4 max-h-48 space-y-2 overflow-auto">
+              {pendingFiles.map((file, i) => (
+                <li key={i} className="flex items-center gap-3">
+                  <span aria-hidden className="skeleton h-12 w-9 shrink-0" />
+                  <span className="truncate" title={file.name}>{file.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p>{busy}</p>
           <progress className="my-4 block" aria-label="Processing" />
           <button onClick={() => job.current?.abort()}>Cancel</button>
@@ -837,7 +851,7 @@ export default function Workspace({ tool }: { tool: Tool }) {
                 Page {i + 1} ·{' '}
                 {p.before === p.after ? 'Matching text' : 'Text changed'}
               </h3>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid sm:grid-cols-2 gap-2">
                 <div>
                   <img src={p.left} alt="Original with changes in red" />
                   <TextChanges text={p.before} other={p.after} />

@@ -23,7 +23,7 @@ export function QualitySelector({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
         <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           {selectedFormat === 'mp4' ? 'Choose Video Quality' : 'Choose Audio Quality'}
         </label>

@@ -1,19 +1,15 @@
 'use client';
 
-import React from 'react';
-import { DownloadHistoryItem } from '@/lib/types';
+import { useState } from 'react';
+import type { DownloadHistoryItem } from '@/lib/types';
 import { timeAgo } from '@/lib/utils';
-import {
-  History,
-  Trash2,
-  X,
-  RotateCcw,
-} from 'lucide-react';
+import { History, X, RotateCcw, ChevronDown, Film } from 'lucide-react';
+import { useHydrated } from '@/pdf/useHydrated';
 
 interface DownloadHistoryProps {
   history: DownloadHistoryItem[];
-  onClear: () => void;
-  onRemoveItem: (id: string) => void;
+  onClear: () => boolean;
+  onRemoveItem: (id: string) => boolean;
   onSelectUrl: (url: string) => void;
 }
 
@@ -23,101 +19,128 @@ export function DownloadHistory({
   onRemoveItem,
   onSelectUrl,
 }: DownloadHistoryProps) {
-  if (!history || history.length === 0) {
-    return null;
-  }
-
+  const hydrated = useHydrated();
+  const [expanded, expand] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const more = history.length > 1;
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 mt-12">
-      <div className="glass-panel rounded-2xl p-6 border border-white/10 shadow-xl">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center">
-              <History className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-white">Recent Downloads</h3>
-              <p className="text-xs text-slate-400">
-                Lightweight local session history ({history.length} items)
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClear}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 border border-red-500/20 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Clear History</span>
-          </button>
+    <section
+      aria-label="Recent downloads"
+      className="mx-auto mt-8 w-full max-w-3xl px-4"
+    >
+      <div className="rounded-2xl border border-white/10 bg-white/[.025] px-3 pb-2 sm:px-5">
+        <div className="flex h-13 items-center justify-between gap-1 border-b border-white/10">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
+            <History
+              aria-hidden
+              className="hidden min-[360px]:block size-4 text-emerald-300"
+            />
+            Recent downloads
+          </h2>
+          {more && (
+            <button
+              type="button"
+              aria-label={expanded ? 'Show less' : 'Show all downloads'}
+              aria-expanded={expanded}
+              onClick={() => expand(!expanded)}
+              className="mr-auto flex min-h-11 min-w-11 items-center justify-center text-xs text-emerald-300"
+            >
+              {history.length}
+              <ChevronDown size={16} className={expanded ? 'rotate-180' : ''} />
+            </button>
+          )}
+          {history.length > 0 && (
+            <button
+              type="button"
+              className="min-h-11 text-xs text-neutral-300 hover:text-red-300"
+              aria-label="Clear history"
+              onClick={() => {
+                const cleared = onClear();
+                setFailed(!cleared);
+                if (cleared) expand(false);
+              }}
+            >
+              Clear all
+            </button>
+          )}
         </div>
-
-        {/* History List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {history.map((item) => {
-            return (
-              <div
-                key={item.id}
-                className="group relative flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-white/5 hover:border-cyan-500/30 hover:bg-white/[0.03] transition-all duration-200"
-              >
-                <div className="flex items-center gap-3 min-w-0 pr-2">
-                  <div className="relative w-14 h-10 rounded-md overflow-hidden bg-slate-900 shrink-0">
-                    <img width={320} height={180} decoding="async" loading="lazy"
+        {!hydrated ? (
+          <div className="flex h-18 items-center gap-3" aria-hidden>
+            <div className="skeleton h-10 w-16" />
+            <div className="skeleton h-4 w-1/2" />
+          </div>
+        ) : !history.length ? (
+          <p className="flex min-h-18 flex-col justify-center text-xs text-neutral-400">
+            <strong className="text-sm font-medium text-neutral-200">
+              No recent downloads
+            </strong>
+            Completed server downloads appear here on this device.
+          </p>
+        ) : (
+          <ul className="divide-y divide-white/10">
+            {(expanded ? history : history.slice(0, 1)).map((item) => (
+              <li key={item.id} className="flex h-18 items-center">
+                <div className="relative mr-3 hidden h-10 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-800 min-[370px]:block">
+                  <Film
+                    aria-hidden
+                    className="absolute inset-0 m-auto size-4 text-neutral-400"
+                  />
+                  {item.thumbnail && (
+                    <img
                       src={item.thumbnail}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
+                      alt=""
+                      width={64}
+                      height={40}
+                      loading="lazy"
+                      className="relative size-full object-cover"
                       onError={(e) => {
-                        (e.target as HTMLElement).setAttribute(
-                          'src',
-                          'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80'
-                        );
+                        e.currentTarget.hidden = true;
                       }}
                     />
-                    <div className="absolute bottom-0 right-0 px-1 py-0.2 bg-black/80 text-[9px] font-mono text-white">
-                      {item.platform === 'youtube' ? 'YT' : 'IG'}
-                    </div>
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-200 truncate group-hover:text-cyan-300 transition-colors">
-                      {item.title}
-                    </p>
-                    <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                      <span className="font-semibold text-slate-300 uppercase">
-                        {item.format} • {item.quality}
-                      </span>
-                      <span>•</span>
-                      <span>{timeAgo(item.timestamp)}</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onSelectUrl(item.url)}
-                    className="p-2 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-slate-300 transition-colors"
-                    title="Process link again"
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="truncate text-sm font-medium"
+                    title={item.title}
                   >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveItem(item.id)}
-                    className="p-2 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                    title="Remove from history"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                    {item.title}
+                  </p>
+                  <p className="truncate text-xs text-neutral-400">
+                    <span className="uppercase">
+                      {item.format} · {item.quality}
+                    </span>{' '}
+                    · {timeAgo(item.timestamp)}
+                  </p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+                <button
+                  type="button"
+                  title="Process link again"
+                  aria-label={'Process again — ' + item.title}
+                  onClick={() => onSelectUrl(item.url)}
+                  className="grid size-11 place-items-center text-neutral-300 hover:text-emerald-300"
+                >
+                  <RotateCcw size={16} />
+                </button>
+                <button
+                  type="button"
+                  title="Remove from history"
+                  aria-label={'Remove from history — ' + item.title}
+                  onClick={() => setFailed(!onRemoveItem(item.id))}
+                  className="grid size-11 place-items-center text-neutral-400 hover:text-red-300"
+                >
+                  <X size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {failed && (
+          <p role="alert" className="pb-2 text-sm text-red-300">
+            Couldn’t update history. Check your browser’s storage settings.
+          </p>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

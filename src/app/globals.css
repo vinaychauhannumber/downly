@@ -95,3 +95,18 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #2e3854;
 }
+
+html { scrollbar-gutter: stable; }
+.skeleton {
+  border-radius: .625rem;
+  background: rgb(255 255 255 / .08);
+}
+@media (prefers-reduced-motion: no-preference) {
+  main, .animate-fadeIn { animation: downly-enter 180ms ease-out; }
+  .skeleton { animation: downly-pulse 1.25s ease-in-out infinite alternate; }
+  @keyframes downly-enter { from { opacity: .82; } }
+  @keyframes downly-pulse { to { opacity: .45; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-shimmer, .animate-spin, .animate-pulse { animation: none; }
+}

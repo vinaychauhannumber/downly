@@ -166,7 +166,7 @@ export function Header() {
     <header className="border-b border-white/10 bg-[#101112]">
       <nav
         aria-label="Main"
-        className="relative mx-auto flex min-h-17 max-w-5xl items-center justify-between px-3 py-2 text-sm text-neutral-300 sm:px-8"
+        className="relative mx-auto flex min-h-17 max-w-5xl items-center justify-between px-3 py-2 text-sm text-neutral-300 lg:px-8"
       >
         {/* Native navigation keeps the PDF editor's script policy scoped to its page. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
@@ -195,7 +195,7 @@ export function Header() {
         >
           <Menu aria-hidden="true" />
         </button>
-        <div className="hidden sm:flex sm:items-center sm:gap-4 md:gap-8">
+        <div className="hidden sm:flex sm:items-center sm:gap-3 md:gap-6 lg:gap-8">
           {renderLinks()}
         </div>
         <dialog

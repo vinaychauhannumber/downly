@@ -87,7 +87,10 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
 
   const history: DownloadHistoryItem[] = useMemo(() => {
     try {
-      return JSON.parse(historyRaw);
+      const entries = JSON.parse(historyRaw);
+      if (!Array.isArray(entries)) return [];
+      return entries.filter(item => item && Number.isFinite(item.timestamp) &&
+        ['id','url','title','format','quality'].every(key => typeof item[key] === 'string'));
     } catch {
       return [];
     }
@@ -119,8 +122,9 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     try {
       localStorage.removeItem(STORAGE_KEY);
       notifyHistoryChange();
+      return true;
     } catch {
-      // Ignore
+      return false;
     }
   }, []);
 
@@ -131,8 +135,9 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
       const updated = prev.filter((item) => item.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       notifyHistoryChange();
+      return true;
     } catch {
-      // Ignore
+      return false;
     }
   }, []);
 
@@ -239,7 +244,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           setProcessing(false);
           setDownloadReady(true);
           track('download_ready', selectedFormat);
-          void import('canvas-confetti').then(({default: confetti}) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 }, colors: ['#06b6d4', '#6366f1', '#a855f7'] })).catch(() => {});
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) void import('canvas-confetti').then(({default: confetti}) => confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 }, colors: ['#06b6d4', '#6366f1', '#a855f7'] })).catch(() => {});
           saveToHistory({
             id: currentJobId, url: meta.url, title: meta.title, thumbnail: meta.thumbnail, platform: meta.platform,
             format: selectedFormat, quality: selectedQuality, timestamp: Date.now(), fileName: job.fileName || 'media_download', fileSize: job.fileSize,
