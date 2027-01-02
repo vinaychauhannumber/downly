@@ -16,7 +16,6 @@ const nextConfig: NextConfig = {
   async rewrites() {
     const backendUrl =
       process.env.BACKEND_API_URL ||
-      process.env.NEXT_PUBLIC_BACKEND_API_URL ||
       (process.env.VERCEL ? 'https://downlyfree.onrender.com' : undefined);
 
     if (backendUrl) {

@@ -98,7 +98,7 @@ export const questions = [
   ],
   [
     'Is it safe to paste a private URL?',
-    'No. Submit only authorised public links. A link can contain access tokens, and anyone with a working temporary file link may be able to open it.',
+    'No. Submit only authorised public links. Source links can contain private tokens. Downly requires the originating browser’s cookie to open a temporary server download.',
   ],
   [
     'How long does Downly store my uploaded files?',

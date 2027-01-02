@@ -44,3 +44,7 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Verify download isolation with local fixtures
+        run: node tests/job-access.mjs
+      - name: Exercise source backup and restore
+        run: python3 scripts/backup-source.py "$RUNNER_TEMP/downly-restore-test"

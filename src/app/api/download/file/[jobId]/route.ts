@@ -2,22 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { getJob } from '@/lib/media-worker';
+import { authorizedJob } from '@/lib/job-access';
+import { throttle } from '@/lib/api-guard';
 import { isJobId } from '@/lib/media-policy';
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ jobId: string }> }
 ) {
+  const limited = throttle(req, 'file');
+  if (limited) return limited;
   const { jobId } = await context.params;
   if (!isJobId(jobId)) return new NextResponse('Invalid job ID', { status: 400 });
-  const job = getJob(jobId);
+  const job = authorizedJob(req, jobId, 'file');
   if (!job || job.status !== 'completed' || !job.filePath || !job.fileName) {
-    return new NextResponse('Download Not Found or Expired', { status: 404 });
+    return new NextResponse('Download Not Found or Expired', { status: 404, headers: { 'Cache-Control':'private, no-store' } });
   }
   try {
     const stats = await stat(job.filePath);
-    if (!stats.isFile()) return new NextResponse('Download Not Found', { status: 404 });
+    if (!stats.isFile()) return new NextResponse('Download Not Found', { status: 404, headers: { 'Cache-Control':'private, no-store' } });
     const size = stats.size;
     const fileName = job.fileName;
     const safeAscii = fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
@@ -46,6 +49,6 @@ export async function GET(
     const stream = createReadStream(job.filePath, { start, end });
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers });
   } catch {
-    return new NextResponse('Download Not Found or Expired', { status: 404 });
+    return new NextResponse('Download Not Found or Expired', { status: 404, headers: { 'Cache-Control':'private, no-store' } });
   }
 }

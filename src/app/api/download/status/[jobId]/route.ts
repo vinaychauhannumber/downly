@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isJobId } from '@/lib/media-policy';
-import { getJob } from '@/lib/media-worker';
+import { authorizedJob } from '@/lib/job-access';
+import { throttle } from '@/lib/api-guard';
 
 export async function GET(
   req: NextRequest,
   context: { params: Promise<{ jobId: string }> }
 ) {
+  const limited = throttle(req, 'status');
+  if (limited) return limited;
   try {
     const { jobId } = await context.params;
 
@@ -16,14 +19,14 @@ export async function GET(
       );
     }
 
-    const job = getJob(jobId);
+    const job = authorizedJob(req, jobId, 'status');
     if (!job) {
       return NextResponse.json(
         {
           error: 'Job Not Found',
           message: 'The requested download job has expired or does not exist.',
         },
-        { status: 404 }
+        { status: 404, headers: { 'Cache-Control':'private, no-store' } }
       );
     }
 
@@ -42,12 +45,7 @@ export async function GET(
         createdAt: job.createdAt,
       },
     }, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error('[API status error]:', message);
-    return NextResponse.json(
-      { error: 'Server Error', message: 'Could not fetch job status' },
-      { status: 500 }
-    );
+  } catch {
+    return NextResponse.json({ error: 'Could not fetch job status' }, { status: 500 });
   }
 }
