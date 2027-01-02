@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream, statSync } from 'node:fs';
 import { normalizeMediaUrl } from '../src/lib/media-policy';
 import { inspectMedia } from '../src/lib/media-engine';
@@ -57,7 +57,7 @@ const server = createServer(async (req, res) => {
         const { metadata } = await inspectMedia(source.url);
         const choice = metadata.formats.find(f => f.type === 'mp4' && ['720p', '480p', '360p'].includes(f.quality));
         if (!choice) return fail(422, 'No MP4 at 720p or below is available.');
-        jobId = createJob(source.url, 'mp4', choice.quality);
+        jobId = createJob(source.url, 'mp4', choice.quality, createHash('sha256').update(secret).digest('hex'));
         res.end(JSON.stringify({ id: jobId }));
       } finally { busy = false; }
       return;

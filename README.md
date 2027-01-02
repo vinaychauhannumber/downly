@@ -104,3 +104,21 @@ a production server on 127.0.0.1 port 3199 and run
 `TEST_VIDEO_URL="your permitted canonical YouTube watch URL" node tests/companion-live.mjs`.
 The test uses two Chrome processes, a fresh package extraction, the local
 signaling endpoint, and full audio and video decoding on both viewport sizes.
+
+### Download security and backups
+
+The public web app has two request roles. Visitors can check public links and submit jobs. Only the owner of a particular job may check it or download its file, including range requests. The owner must present the opaque cookie returned by the download POST. Keep status and file calls on the same origin and use HTTPS. The cookie is Secure, HttpOnly, SameSite Strict, host-only and expires after one hour. Completed files expire after 30 minutes. Losing the cookie or using a job created before this change requires a fresh job. The optional computer companion still uses its own local bearer credential.
+
+Rate limits are local to each Node process. The default uses a shared bucket per route. Set TRUST_PROXY_HOPS only after verifying every route into Render, including requests that skip Vercel. The API accepts JSON up to 4 KiB for media and 16 KiB for pairing. Use BACKEND_API_URL on the server. Browser analytics measurement IDs and ownership verification values are public. Never place credentials in NEXT_PUBLIC variables.
+
+There are no user accounts, stored login passwords or SQL clients. PDF passwords are local inputs for document encryption and decryption. If accounts or SQL storage are introduced later, require a separate review of Argon2id password storage, role grants and parameterised queries.
+
+The Source backup workflow archives main after pushes, daily at 03:23 UTC and on manual dispatch. Each run restores every tracked file into a disposable directory and checks its Git object ID and executable bit before uploading. Artifacts request 30 days of retention. The repository is public. Never commit private files, even under unusual names. The workflow checks common sensitive paths but cannot recognise every secret. It excludes untracked data, temporary jobs, browser files, hosting configuration stored outside Git, Git history and PRs.
+
+For a local snapshot run `python3 scripts/backup-source.py /path/to/new-folder` from the repository root. To restore, download the Source backup artifact from GitHub Actions and unzip it in an empty folder. Verify the expected commit in the filename, then run the following inside that folder.
+
+```sh
+shasum -a 256 -c SHA256SUMS && mkdir recovered && tar -xzf downly-*.tar.gz -C recovered
+```
+
+Review the restored files in a separate branch before deployment. Reconfigure private hosting settings from the original secure store. Keep a separate offline copy for recovery if GitHub access is lost.

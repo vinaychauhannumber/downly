@@ -1,32 +1,16 @@
+import { throttle, readBody } from '@/lib/api-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { AnalyzeRequestSchema } from '@/lib/validators';
-import { checkRateLimit, isSafeUrl, requestRateKey } from '@/lib/security';
+import { isSafeUrl } from '@/lib/security';
 import { MediaBusyError, SourceError } from '@/lib/media-engine';
 import { getProviderForUrl } from '@/lib/providers';
 
 export async function POST(req: NextRequest) {
   try {
-    const ip = requestRateKey(req.headers);
-
-    // Rate Limiting
-    const rateLimit = checkRateLimit(ip, 30, 60000);
-    if (!rateLimit.allowed) {
-      return NextResponse.json(
-        {
-          error: 'Too Many Requests',
-          message: 'Please wait a moment before analyzing more URLs.',
-          resetInSeconds: rateLimit.resetInSeconds,
-        },
-        {
-          status: 429,
-          headers: {
-            'Retry-After': String(rateLimit.resetInSeconds),
-          },
-        }
-      );
-    }
-
-    const body = await req.json().catch(() => ({}));
+    const limited = throttle(req, 'analyze');
+    if (limited) return limited;
+    const body = await readBody(req);
+    if (body instanceof Response) return body;
     const validation = AnalyzeRequestSchema.safeParse(body);
 
     if (!validation.success) {
@@ -84,8 +68,7 @@ export async function POST(req: NextRequest) {
     if (error instanceof MediaBusyError) {
       return NextResponse.json({ error: 'Analyzer Busy', message: error.message }, { status: 503, headers: { 'Retry-After': '10' } });
     }
-    const message = error instanceof Error ? error.message : String(error);
-    console.error('[API /api/analyze error]:', message);
+    console.error('Media request failed', error instanceof Error ? error.name : 'Unknown');
     return NextResponse.json(
       {
         error: 'Analysis Failed',

@@ -12,7 +12,7 @@ const TEMP_DIR = path.resolve(process.env.TEMP_DIR || (process.env.VERCEL ? '/tm
 const TTL = 30 * 60 * 1000;
 const QUEUE_WAIT_LIMIT = 5 * 60 * 1000;
 const MAX_BYTES = 250 * 1024 * 1024;
-type Job = JobProgress & { filePath?: string };
+type Job = JobProgress & { filePath?: string; ownerHash: string };
 type WorkerState = { jobs: Map<string, Job>; queue: JobQueue; cleanupStarted: boolean };
 declare global {
   var __downly_worker: WorkerState | undefined;
@@ -82,12 +82,13 @@ function update(jobId: string, patch: Partial<Job>) {
   }
 }
 
-export function createJob(rawUrl: string, format: MediaFormatType, quality: string): string {
+export function createJob(rawUrl: string, format: MediaFormatType, quality: string, ownerHash: string): string {
+  if (!/^[a-f0-9]{64}$/.test(ownerHash)) throw new Error("Invalid job owner.");
   const source = normalizeMediaUrl(rawUrl);
   if (!source || !isValidQuality(format, quality)) throw new Error('Invalid media request.');
   if (state.queue.full) throw new QueueFullError('The download queue is full. Try again shortly.');
   const jobId = randomUUID();
-  const job: Job = { jobId, status: 'queued', progress: 0, stage: 'Waiting for a download worker...', createdAt: Date.now() };
+  const job: Job = { jobId, ownerHash, status: 'queued', progress: 0, stage: 'Waiting for a download worker...', createdAt: Date.now() };
   fs.mkdirSync(folder(jobId), { recursive: true, mode: 0o700 });
   try { persist(job); } catch (error) { fs.rmSync(folder(jobId), { recursive: true, force: true }); throw error; }
   state.jobs.set(jobId, job);

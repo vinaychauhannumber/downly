@@ -97,8 +97,8 @@ test('worker processes a mocked, authorized media job and rejects unavailable qu
   const { FFMPEG_BIN } = await import('../.test-build/media-engine.js');
   makeClip(FFMPEG_BIN, path.join(temp, 'fixture.mp4'), 'libx264');
   const {createJob,getJob}=await import('../.test-build/media-worker.js');
-  const id=createJob(source.url,'mp4','480p');
-  const missing=createJob(source.url,'mp4','1080p');
+  const id=createJob(source.url,'mp4','480p','a'.repeat(64));
+  const missing=createJob(source.url,'mp4','1080p','a'.repeat(64));
   assert.equal(isJobId(id),true);
   assert.equal(getJob('../fake-yt-dlp'),undefined);
   const deadline=Date.now()+5000;
