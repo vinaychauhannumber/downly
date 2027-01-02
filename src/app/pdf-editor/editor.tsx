@@ -598,7 +598,7 @@ export default function Editor({
       />
       {busy && (
         <div
-          className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center gap-3"
+          className="fixed inset-0 z-[80] bg-black/70 flex flex-col sm:flex-row items-center justify-center gap-3 p-5 text-center wrap-anywhere"
           role="status"
         >
           <LoaderCircle className="animate-spin" />

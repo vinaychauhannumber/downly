@@ -19,7 +19,7 @@ export function FormatSelector({
 }: FormatSelectorProps) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
         <label className="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Select Output Format
         </label>
@@ -28,7 +28,7 @@ export function FormatSelector({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 p-1.5 rounded-xl bg-slate-950/80 border border-white/10">
+      <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-3 p-1.5 rounded-xl bg-slate-950/80 border border-white/10">
         {/* MP4 Option */}
         <button
           type="button"

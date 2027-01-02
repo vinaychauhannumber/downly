@@ -104,3 +104,7 @@
   accent-color: #5de2b5;
   width: min(100%, 24rem);
 }
+.panel :is(button, .button, fieldset, section, .row > *) {
+  min-width: 0;
+  max-width: 100%;
+}

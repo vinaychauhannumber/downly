@@ -104,7 +104,7 @@ export function UrlInput({
           )}
         </div>
         <button type="submit" disabled={analyzing || !url.trim()}
-          className="flex min-h-13 items-center justify-center gap-2 rounded-xl bg-emerald-300 px-6 font-semibold text-[#10231d] enabled:hover:bg-emerald-200 disabled:cursor-not-allowed disabled:bg-[#90d8bd]">
+          className="flex sm:w-44 min-h-13 items-center justify-center gap-2 rounded-xl bg-emerald-300 px-6 font-semibold text-[#10231d] enabled:hover:bg-emerald-200 disabled:cursor-not-allowed disabled:bg-[#90d8bd]">
           {analyzing ? <>Checking link <Loader2 className="size-4 animate-spin" /></> :
             <>Continue <ArrowRight className="size-5" /></>}
         </button>
@@ -137,6 +137,20 @@ export function UrlInput({
       <p className="mt-4 text-center text-sm text-neutral-400">
         Only download content you own or have permission to use.
       </p>
+      {analyzing && (
+        <div role="status" className="mt-8 rounded-2xl border border-white/10 bg-[#191b1c] p-5 sm:p-7">
+          <span className="sr-only">Checking available downloads…</span>
+          <div aria-hidden className="flex flex-col gap-5 rounded-xl border border-white/10 p-4 sm:flex-row">
+            <div className="skeleton aspect-video w-full sm:w-48" />
+            <div className="flex-1 space-y-4">
+              <div className="skeleton h-5 w-4/5" />
+              <div className="skeleton h-4 w-1/2" />
+              <div className="skeleton h-4 w-2/3" />
+            </div>
+          </div>
+          <div aria-hidden className="skeleton mt-6 h-24" />
+        </div>
+      )}
     </div>
   );
 }

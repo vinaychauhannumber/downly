@@ -19,10 +19,7 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
           alt={metadata.title}
           className="w-full h-full object-cover"
           onError={(e) => {
-            (e.target as HTMLElement).setAttribute(
-              'src',
-              '/favicon.svg'
-            );
+            e.currentTarget.hidden = true;
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
@@ -50,7 +47,7 @@ export function MediaPreview({ metadata }: MediaPreviewProps) {
       </div>
 
       {/* Metadata Info */}
-      <div className="flex-1 min-w-0 text-center sm:text-left">
+      <div className="w-full sm:flex-1 min-w-0 wrap-anywhere text-center sm:text-left">
         <h3 className="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug">
           {metadata.title}
         </h3>
