@@ -1,3 +1,4 @@
+import { observe } from '@/lib/observability';
 import { NextRequest, NextResponse } from 'next/server';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -6,7 +7,7 @@ import { authorizedJob } from '@/lib/job-access';
 import { throttle } from '@/lib/api-guard';
 import { isJobId } from '@/lib/media-policy';
 
-export async function GET(
+async function handle(
   req: NextRequest,
   context: { params: Promise<{ jobId: string }> }
 ) {
@@ -52,3 +53,5 @@ export async function GET(
     return new NextResponse('Download Not Found or Expired', { status: 404, headers: { 'Cache-Control':'private, no-store' } });
   }
 }
+
+export const GET = observe('/api/download/file/[jobId]', handle);

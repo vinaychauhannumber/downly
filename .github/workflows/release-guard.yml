@@ -1,0 +1,46 @@
+name: Production health
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+  deployments: read
+  pull-requests: read
+
+concurrency:
+  group: downly-production-health
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.repository == 'vinaychauhannumber/downly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the deployed revision
+        id: probe
+        run: |
+          code=0
+          node .github/health/release-guard.mjs || code=$?
+          if [ "$code" = 2 ]; then
+            echo 'regression=true' >> "$GITHUB_OUTPUT"
+            echo "::error::Repeated failures on the new production revision"
+          else
+            exit "$code"
+          fi
+      - name: Restore the last successful application through a checked PR
+        if: steps.probe.outputs.regression == 'true' && !startsWith(github.event.head_commit.message, 'Downly recovery ')
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ROLLBACK_TOKEN: ${{ secrets.DOWNLY_ROLLBACK_TOKEN }}
+          PREVIOUS_SHA: ${{ github.event.before }}
+        run: node .github/health/rollback.mjs
+      - name: Report the failed release
+        if: always() && steps.probe.outputs.regression == 'true'
+        run: exit 1

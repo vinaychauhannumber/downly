@@ -68,10 +68,17 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const release = process.env.VERCEL_GIT_COMMIT_SHA;
     const noIndex = [
       { key: 'X-Robots-Tag', value: 'noindex, nofollow, nosnippet' },
     ];
     return [
+      ...(release && /^[a-f0-9]{40}$/.test(release)
+        ? ['/', '/pdf-tools'].map(source => ({
+            source,
+            headers: [{key: 'X-Downly-Release', value: release}],
+          }))
+        : []),
       {
         source: '/pdfjs/ml/:path*',
         headers: [

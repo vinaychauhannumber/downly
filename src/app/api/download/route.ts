@@ -1,3 +1,4 @@
+import { observe } from '@/lib/observability';
 import { newOwner } from '@/lib/job-access';
 import { throttle, readBody } from '@/lib/api-guard';
 import { NextRequest, NextResponse } from 'next/server';
@@ -7,7 +8,7 @@ import { getProviderForUrl } from '@/lib/providers';
 import { checkSourceCooldown, SourceError } from '@/lib/media-engine';
 import { createJob, QueueFullError } from '@/lib/media-worker';
 
-export async function POST(req: NextRequest) {
+async function handle(req: NextRequest) {
   try {
     const limited = throttle(req, 'download');
     if (limited) return limited;
@@ -70,7 +71,6 @@ export async function POST(req: NextRequest) {
     if (error instanceof QueueFullError) {
       return NextResponse.json({ error: 'Queue Full', message: error.message }, { status: 503, headers: { 'Retry-After': '30' } });
     }
-    console.error('Media request failed', error instanceof Error ? error.name : 'Unknown');
     return NextResponse.json(
       {
         error: 'Processing Error',
@@ -80,3 +80,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = observe('/api/download', handle);

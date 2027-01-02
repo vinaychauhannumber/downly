@@ -1,3 +1,4 @@
+import { observe, mediaTask } from '@/lib/observability';
 import { throttle, readBody } from '@/lib/api-guard';
 import { NextRequest, NextResponse } from 'next/server';
 import { AnalyzeRequestSchema } from '@/lib/validators';
@@ -5,7 +6,7 @@ import { isSafeUrl } from '@/lib/security';
 import { MediaBusyError, SourceError } from '@/lib/media-engine';
 import { getProviderForUrl } from '@/lib/providers';
 
-export async function POST(req: NextRequest) {
+async function handle(req: NextRequest) {
   try {
     const limited = throttle(req, 'analyze');
     if (limited) return limited;
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Extract Media Metadata
-    const metadata = await provider.extractMetadata(url);
+    const metadata = await mediaTask('metadata', () => provider.extractMetadata(url))();
 
     return NextResponse.json({
       success: true,
@@ -68,7 +69,6 @@ export async function POST(req: NextRequest) {
     if (error instanceof MediaBusyError) {
       return NextResponse.json({ error: 'Analyzer Busy', message: error.message }, { status: 503, headers: { 'Retry-After': '10' } });
     }
-    console.error('Media request failed', error instanceof Error ? error.name : 'Unknown');
     return NextResponse.json(
       {
         error: 'Analysis Failed',
@@ -78,3 +78,5 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+export const POST = observe('/api/analyze', handle);

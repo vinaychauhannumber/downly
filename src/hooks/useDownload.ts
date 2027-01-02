@@ -224,7 +224,12 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
     let failures = 0;
     while (!signal.aborted && Date.now() < deadline) {
       try {
-        const res = await fetch(`/api/download/status/${currentJobId}`, { signal, cache: 'no-store', headers: { Accept: 'application/json' } });
+        const remaining = Math.max(1, Math.min(15000, deadline - Date.now()));
+        const res = await fetch(`/api/download/status/${currentJobId}`, {
+          signal: AbortSignal.any([signal, AbortSignal.timeout(remaining)]),
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+        });
         const data = await readApiResponse<{ job: JobProgress }>(res);
         if (signal.aborted) return;
         if (!data.success) {
@@ -306,7 +311,7 @@ export function useDownload(preferredFormat: MediaFormatType = 'mp4', preferredQ
           format: selectedFormat,
           quality: selectedQuality,
         }),
-        signal: controller.signal,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(70000)]),
       });
 
       const data = await readApiResponse<{ jobId: string }>(res);

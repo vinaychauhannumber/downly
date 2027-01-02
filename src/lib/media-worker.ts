@@ -1,3 +1,4 @@
+import { mediaTask } from './observability';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -92,10 +93,11 @@ export function createJob(rawUrl: string, format: MediaFormatType, quality: stri
   fs.mkdirSync(folder(jobId), { recursive: true, mode: 0o700 });
   try { persist(job); } catch (error) { fs.rmSync(folder(jobId), { recursive: true, force: true }); throw error; }
   state.jobs.set(jobId, job);
+  const processMedia = mediaTask('process', () => processJob(jobId, source.url, format, quality));
   state.queue.add(async () => {
     try {
       if (Date.now() - job.createdAt > QUEUE_WAIT_LIMIT) throw new Error('The queue wait expired. Please retry.');
-      await processJob(jobId, source.url, format, quality);
+      await processMedia();
     } catch (error) {
       // Avoid returning downloader internals, request URLs, or credentials to the client.
       const message = error instanceof Error && !(error as NodeJS.ErrnoException).code && !(error instanceof SyntaxError) ? error.message : 'Media processing failed.';
